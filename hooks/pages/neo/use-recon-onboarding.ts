@@ -53,7 +53,7 @@ let state: State = {
   hinted: false,
   completed: false,
   coachSeen: false,
-  hints: true,
+  hints: false,
 };
 const listeners = new Set<() => void>();
 const set = (p: Partial<State>) => {

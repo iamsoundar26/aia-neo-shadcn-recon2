@@ -16,7 +16,6 @@ import {
 import {
   closeReconWelcome,
   openReconWelcome,
-  startGuidedRun,
   useReconOnboarding,
 } from "@/hooks/pages/neo/use-recon-onboarding";
 import { useStartChat } from "@/hooks/pages/neo/use-start-chat";
@@ -90,7 +89,6 @@ const ReconWelcome = () => {
     closeReconWelcome();
     track("recon_onboarding_sample_started");
     window.setTimeout(() => {
-      startGuidedRun();
       setPending(GUIDE_PROMPT);
     }, MODAL_EXIT_MS);
   };
@@ -107,14 +105,7 @@ const ReconWelcome = () => {
         <div className="grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           {/* Who Neo is, and the way in. */}
           <div className="order-2 flex flex-col justify-center px-7 py-9 md:px-10 md:py-10">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-pi-brand-border bg-pi-brand-tint px-3 py-1 text-[12px] font-semibold leading-4 text-pi-brand">
-              <span
-                aria-hidden
-                className="h-1.5 w-1.5 rounded-full bg-pi-brand"
-              />
-              {RECON_WELCOME.badge}
-            </span>
-            <DialogTitle className="mt-6 text-pi-ink">
+            <DialogTitle className="text-pi-ink">
               <span className="flex items-center gap-3.5 text-[32px] font-semibold leading-[1.1] tracking-[-0.02em]">
                 <span
                   aria-hidden
