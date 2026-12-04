@@ -63,8 +63,8 @@ export const RECON_COMPLETION =
  * opens. Five steps, each with one note from the guide in the chat at the
  * moment it matters; the rail above the chat shows where you are.
  */
-export const GUIDE_PROMPT = "Guide me through my first reconciliation";
-export const GUIDE_SAMPLE_PROMPT = "Reconcile June with the sample files";
+export const GUIDE_PROMPT = "3-way reconciliation";
+export const GUIDE_SAMPLE_PROMPT = "3-way reconciliation with the sample files";
 
 export const GUIDE_STEPS = [
   { n: 1, label: "Pick files" },

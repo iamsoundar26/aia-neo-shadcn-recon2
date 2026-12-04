@@ -31,7 +31,9 @@ import type {
   RunVersion,
 } from "@/types/pages/neo/recon";
 import { decide } from "./shared";
-import { getFlow, startFlow, flowStats } from "@/hooks/pages/neo/use-bank-review";
+import { RECON_ENTRIES } from "@/config/pages/neo/recon-entries";
+import { getFlow, startFlow } from "@/hooks/pages/neo/use-bank-review";
+import { REVIEW_FILE } from "@/config/pages/neo/mock-bank-review";
 import { fileOf } from "@/utils/pages/neo/attachment-files";
 import { rangeLabel } from "@/utils/pages/neo/detect-file";
 import { reconOnboarding } from "@/hooks/pages/neo/use-recon-onboarding";
@@ -185,7 +187,7 @@ const askFiles = async (
       },
     ],
     context: {
-      client: companyOf(company)?.name || "Tally Demo Company",
+      client: companyOf(company)?.name || "Navekadashi Enterprises",
       period: p.label,
       from: p.from,
       to: p.to,
@@ -225,7 +227,7 @@ const askFiles = async (
   // the bank statement PDF.
   card.sample = FOLDER_FILES;
   await api.say(
-    `Add the bank statement and payout reports for **${p.label}**. Drop them in any order and I'll read each one and tell you what I found. Your sales come from Tally. No files handy? Use the sample.`
+    `Add the bank statement and payout reports for **3-way reconciliation**. Drop them in any order and I'll read each one and tell you what I found. Your sales come from Tally. No files handy? Use the sample.`
   );
   const choice = await api.card(card, [
     { id: "go", label: "Reconcile", primary: true },
@@ -240,27 +242,7 @@ const askFiles = async (
   );
   if (FOLDER_FILES.every((f) => names.has(f.name))) {
     folderRun = true;
-    const pinned = companyOf(company)?.name || "Tally Demo Company";
-    await api.say(inspectionText(pinned));
-    // The prompt box turns into the question, as every other question does.
-    const next = await decide(
-      api,
-      "Check the files",
-      [
-        {
-          id: "continue",
-          header: "Files",
-          question: "Do you want to continue with these files?",
-          recommended: "yes",
-          options: [{ id: "yes", label: "Continue with these files" }],
-        },
-      ],
-      [
-        { id: "go", label: "Continue", primary: true },
-        { id: "cancel", label: "Cancel" },
-      ]
-    );
-    if (next.choice !== "go") return null;
+    // The 3-way recon sample goes on without asking to continue.
   }
   if (choice === "sample" || !card.files.length) return sample.map((f) => f.name);
   const ok = card.files.filter((f) => f.state === "ready" && f.slot);
@@ -324,52 +306,6 @@ const TRACED_FINDINGS = [
 /** Set when the run was started with the 3-way recon sample files. */
 let folderRun = false;
 
-/** Neo's read of the Payout Breakup sheets, before it goes on. */
-const PAYOUT_FINDINGS = [
-  "Yes, I checked the **Payout Breakup** sheets in all five Zomato reports.",
-  "",
-  "### Growth charges",
-  "",
-  "**“Investment in growth services” is ₹0 in every supplied report.** The report groups these items under it:",
-  "",
-  "- Ads, labelled inclusive of 18% GST",
-  "- Dining ads, labelled inclusive of 18% GST",
-  "- Miscellaneous services",
-  "",
-  "So **no growth-service deduction** is reported in these files.",
-  "",
-  "### Other charges actually reported",
-  "",
-  "| Charge | What the report identifies it as |",
-  "|---|---|",
-  "| **Base service fee** | Zomato's platform service charge, separate from growth/advertising charges. |",
-  "| **Taxes on service fees** | Tax charged on the platform service fees, shown separately. |",
-  "| **TCS and TDS 1940** | Reported statutory withholding lines, not advertising charges. Their tax treatment is not being assessed here. |",
-  "| **₹4.02, 15–21 June** | “Adjustments from previous weeks.” The payout summary does **not** explain the underlying reason; it points to Addition/Deduction Details. |",
-  "| **₹140, 29 June–5 July** | “Customer compensation/recoupment.” The specific complaint or reason is not established by this summary. |",
-  "| **₹239.88, 29 June–5 July** | “Rejection penalty,” shown against cancelled/rejected orders. |",
-  "",
-  "The last report shows **₹379.88 in other order-level deductions**, comprising the ₹140 compensation and ₹239.88 penalty. These are **not growth charges**.",
-  "",
-  "**Next action:** trace these non-standard deductions to their order-level or Addition/Deduction Details evidence, so the reconciliation distinguishes an identified charge from an unexplained or potentially disputable deduction.",
-].join("\n");
-
-/** What Neo says after it has opened the files (the reference reply). */
-const inspectionText = (pinned: string) =>
-  [
-    "I inspected five weekly Zomato reports and the bank PDF.",
-    "",
-    "The reconciliation workbook will keep **separate order-wise sheets for POS and Zomato**, with order links, differences and exceptions. Bank movements will remain on a separate sheet, linked to payouts, and not treated as individual orders without supporting evidence.",
-    "",
-    "Initial issues:",
-    "",
-    `- **Company identity differs:** the chat is pinned to ${pinned}, while the bank names NAVEKADASHI ENTERPRISES (OPC) PRIVATE LIMITED. Settlement reports also include SAJAL SHIVLIA. You can continue with these files; company ownership will remain unconfirmed.`,
-    "- **Settlement errors:** all five Zomato files contain `#REF!` values in the Order Level sheet. Their integrity needs resolving before those reports support verified comparisons.",
-    "- **Bank handling:** the PDF has 41 pages, exceeding the bank extractor's 40-page limit. It requires page-by-page inspection instead.",
-    "",
-    "No matches have been verified, and no reconciliation workbook has been saved yet.",
-  ].join("\n");
-
 const reconRun: NeoTask = {
   id: "recon-run",
   title: "Reconcile bank, settlements and books",
@@ -385,7 +321,7 @@ const reconRun: NeoTask = {
     const company = api.context.company || getState().company;
     if (company !== NANDHINI_ID) {
       await api.say(
-        `${companyOf(company)?.name} has no settlement data in this prototype. Three-way reconciliation runs for **Tally Demo Company**; switch to it in the top bar.`
+        `${companyOf(company)?.name} has no settlement data in this prototype. Three-way reconciliation runs for **Navekadashi Enterprises**; switch to it in the top bar.`
       );
       return "No settlement data for this client";
     }
@@ -410,81 +346,11 @@ const reconRun: NeoTask = {
     api.stage(2);
     const named = periodIn(api.prompt);
     const asked = typeof named === "string" ? named : "sep";
-    let periodId: ReconPeriodId = asked;
-    {
-      await api.checkpoint();
-      await api.coach(1, GUIDE_COPY.month);
-      const sheet = await decide(
-        api,
-        "Company and period",
-        [
-          {
-            id: "period",
-            header: "Period",
-            question: "Which period should this run reconcile?",
-            why:
-              named && typeof named === "object"
-                ? `“${named.invalid}” has no sources here. Tally Demo Company has June 2026 and 1–15 October 2026.`
-                : "The run fixes its period; rows outside it are not counted (R1).",
-            recommended: asked,
-            options: (["sep", "oct"] as const).map((id) => ({
-              id,
-              label: RECON_PERIODS[id].label,
-              hint: id === "sep" ? "1 June to 30 June 2026" : `${RECON_PERIODS[id].from} to ${RECON_PERIODS[id].to}`,
-            })),
-          },
-          {
-            id: "company",
-            header: "Company",
-            question: "Which company's books?",
-            recommended: company,
-            options: [
-              { id: company, label: companyOf(company)?.name || company },
-            ],
-            settled: "The company in the top bar",
-          },
-          {
-            id: "tz",
-            header: "Timezone",
-            question: "Which timezone sets the period's boundaries?",
-            recommended: cfg?.timezone || "Asia/Kolkata",
-            options: [
-              {
-                id: cfg?.timezone || "Asia/Kolkata",
-                label: "India (IST, UTC+5:30)",
-              },
-            ],
-            settled: "The company's timezone in AiA 1.0",
-          },
-          {
-            id: "cur",
-            header: "Currency",
-            question: "Which currency does the run reconcile in?",
-            recommended: cfg?.currency || "INR",
-            options: [
-              { id: cfg?.currency || "INR", label: "Indian rupee (INR)" },
-            ],
-            settled: "One currency per run; every source here is INR",
-          },
-        ],
-        [
-          {
-            id: "go",
-            label: cfg ? "Confirm and continue" : "Confirm configuration v1",
-            primary: true,
-            risk: cfg ? undefined : "draft",
-          },
-          { id: "cancel", label: "Cancel" },
-        ]
-      );
-      if (sheet.choice !== "go") return "Not started";
-      if (!cfg)
-        cfg = confirmConfig(company, {
-          timezone: sheet.picks.tz,
-          currency: sheet.picks.cur,
-        });
-      periodId = sheet.picks.period as ReconPeriodId;
-    }
+    // No selection steps: the period, company, timezone and currency take
+    // their defaults, and the run starts with the files.
+    const periodId: ReconPeriodId = asked;
+    if (!cfg)
+      cfg = confirmConfig(company, { timezone: "Asia/Kolkata", currency: "INR" });
     const p = RECON_PERIODS[periodId];
 
     // 03 · Provide three sources: what is needed, and what is here.
@@ -573,8 +439,9 @@ const reconRun: NeoTask = {
       // the corrected export itself, with no question about the rows.
       let choice = "go";
       let picks: Record<string, string> = { rejected: "replace" };
-      if (folderRun) await api.say(PAYOUT_FINDINGS);
-      else {
+      if (folderRun) {
+        // The sample goes straight on to the traced findings.
+      } else {
         const asked = await decide(
         api,
         "Rejected rows",
@@ -668,7 +535,10 @@ const reconRun: NeoTask = {
     // 07 · Resolve and review: questions first, then links and deferrals.
     api.stage(7);
     const open = run.questions.filter((q) => !q.answer);
-    if (open.length) {
+    if (open.length && folderRun) {
+      // The sample takes Neo's recommended answer to each question.
+      for (const q of open) run = answerQuestion(run.id, q.id, q.options[0].id);
+    } else if (open.length) {
       await api.coach(4, NOTE.decide);
       await api.checkpoint();
       const { choice, picks } = await decide(
@@ -725,14 +595,17 @@ const reconRun: NeoTask = {
     // After the report: the entries are created in AI Accountant. Neo says
     // so and hands over the Banking module's reconciliation to approve,
     // opened in the preview panel beside the chat.
-    if (!getFlow().file) startFlow(`${p.label} bank statement`);
-    const pending = flowStats().toApprove;
+    if (!getFlow().file) startFlow(REVIEW_FILE.name);
+    const made = RECON_ENTRIES.filter((e) => e.status === "Created").length;
+    const review = RECON_ENTRIES.length - made;
     await api.say(
-      `I have also **created the entries in AI Accountant** from this reconciliation: ${pending.toLocaleString("en-IN")} bank entries waiting for your approval, and the sales entries for the invoices. Open **Bank Entries** to approve the bank lines and **Sales Entries** to review and sync the invoices to Tally.`
+      `I have also **created the entries in AI Accountant** from this reconciliation: ${made} created and ${review} that need your review. Open **Sales Entries** to see each one, and **Bank Entries** for the bank statement lines they came from.`
     );
     api.show({ kind: "bank-review", table: true });
     api.show({ kind: "sales-entries" });
     await api.coach(5, NOTE.review);
+    // The 3-way recon sample ends with its entries, with nothing more to ask.
+    if (!folderRun)
     api.suggest([
       ...(v.exceptions.length ? ["Try an edited report"] : []),
       `Submit ${p.short} for review`,

@@ -106,7 +106,7 @@ export const RECON_JOURNEY: {
 const SETTLEMENT_ONLY = (company: string) =>
   company === NANDHINI_ID
     ? undefined
-    : "For clients with bank, settlement and books data: Tally Demo Company";
+    : "For clients with bank, settlement and books data: Navekadashi Enterprises";
 
 export const NEO_AGENT: NeoAgentProfile = {
   id: "three-way-recon",
@@ -233,7 +233,7 @@ export const JOBS: NeoJob[] = [
     slash: "recon",
     name: "Reconcile a period",
     does: "Takes in the three sources, validates them, matches them and asks what it needs.",
-    prompt: "Reconcile June",
+    prompt: "3-way reconciliation",
     steps: "Steps 01–07",
     skills: ["S1", "S2", "S3", "S4", "S5"],
     onlyFor: SETTLEMENT_ONLY,

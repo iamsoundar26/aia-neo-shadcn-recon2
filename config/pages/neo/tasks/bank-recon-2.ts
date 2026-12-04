@@ -59,7 +59,7 @@ const askStatement = async (api: NeoTaskApi) => {
       },
     ],
     context: {
-      client: companyOf(company)?.name || "Tally Demo Company",
+      client: companyOf(company)?.name || "Navekadashi Enterprises",
       period: WS_INFO.periodLong,
       from: WS_INFO.from,
       to: WS_INFO.to,
@@ -264,7 +264,7 @@ const bankRecon2: NeoTask = {
     const company = api.context.company || getState().company;
     if (company !== NANDHINI_ID) {
       await api.say(
-        `No bank data for ${companyOf(company)?.name} yet. Switch to **Tally Demo Company** at the top to try.`
+        `No bank data for ${companyOf(company)?.name} yet. Switch to **Navekadashi Enterprises** at the top to try.`
       );
       return "No bank data for this client";
     }

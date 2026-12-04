@@ -26,6 +26,9 @@ import { cn } from "@/lib/utils";
 /** The dialog's close animation (duration-200), plus a frame to settle. */
 const MODAL_EXIT_MS = 240;
 
+/** The welcome's product video, kept for later; the dialog shows without it. */
+const SHOW_VIDEO = false;
+
 /** prefers-reduced-motion, read after mount so the server render matches. */
 const useReducedMotion = () => {
   const [reduced, setReduced] = useState(false);
@@ -98,11 +101,11 @@ const ReconWelcome = () => {
       <DialogContent
         onOpenAutoFocus={(event) => event.preventDefault()}
         className={cn(
-          "max-h-[calc(100vh-32px)] w-[calc(100vw-32px)] max-w-[1180px] gap-0 overflow-y-auto overscroll-contain rounded-[20px] border border-pi-line bg-background p-0 shadow-popover-shadow outline-none",
+          "max-h-[calc(100vh-32px)] w-[calc(100vw-32px)] max-w-[560px] gap-0 overflow-y-auto overscroll-contain rounded-[20px] border border-pi-line bg-background p-0 shadow-popover-shadow outline-none",
           "[&>button]:right-2 [&>button]:top-2 [&>button]:z-10 [&>button]:grid [&>button]:h-8 [&>button]:w-8 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-background [&>button]:text-pi-body [&>button]:opacity-100 [&>button]:shadow-contact [&>button:hover]:text-pi-ink [&>button]:data-[state=open]:bg-background"
         )}
       >
-        <div className="grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className={SHOW_VIDEO ? "grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "grid"}>
           {/* Who Neo is, and the way in. */}
           <div className="order-2 flex flex-col justify-center px-7 py-9 md:px-10 md:py-10">
             <DialogTitle className="text-pi-ink">
@@ -156,6 +159,7 @@ const ReconWelcome = () => {
           </div>
 
           {/* The native Tesseract render and playback controls. */}
+          {SHOW_VIDEO && (
           <div className="order-1 flex min-w-0 flex-col justify-center overflow-hidden bg-[#10162B]">
             <div className="flex items-center px-6 py-4 text-[12px]">
               <span className="font-semibold text-[#CAD3FF]">
@@ -270,6 +274,7 @@ const ReconWelcome = () => {
               </div>
             )}
           </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>

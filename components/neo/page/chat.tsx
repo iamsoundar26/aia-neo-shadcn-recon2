@@ -207,7 +207,7 @@ const NeoChat = () => {
                 <p className="relative mt-6 w-full max-w-[640px] text-center text-body-3 leading-5 text-pi-body">
                   Neo reconciles POS sales, settlements and the bank in this
                   phase, and {company?.name} doesn&apos;t sell through POS or
-                  platforms. To try it, switch to Tally Demo Company in the top
+                  platforms. To try it, switch to Navekadashi Enterprises in the top
                   bar.
                 </p>
               )}

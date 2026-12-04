@@ -38,7 +38,7 @@ const reconSetup: NeoTask = {
     const company = api.context.company || getState().company;
     if (company !== NANDHINI_ID) {
       await api.say(
-        `In this prototype, three-way reconciliation is set up for **Tally Demo Company**, which has bank, settlement and books data. ${companyOf(company)?.name} doesn't; switch in the top bar.`
+        `In this prototype, three-way reconciliation is set up for **Navekadashi Enterprises**, which has bank, settlement and books data. ${companyOf(company)?.name} doesn't; switch in the top bar.`
       );
       return "No settlement data for this client";
     }
@@ -125,10 +125,10 @@ const reconSetup: NeoTask = {
             {
               id: "Asia/Kolkata",
               label: "India (IST, UTC+5:30)",
-              hint: "Tally Demo Company's company timezone",
+              hint: "The company's timezone",
             },
           ],
-          settled: "Tally Demo Company's company timezone in AiA 1.0",
+          settled: "The company's timezone in AiA 1.0",
         },
         {
           id: "cur",
@@ -159,9 +159,9 @@ const reconSetup: NeoTask = {
     });
     api.show({ kind: "recon", company, view: "config" });
     await api.say(
-      `**Configuration v${cfg.version} confirmed** for Tally Demo Company: ${TEMPLATE.name}, ${cfg.timezone}, ${cfg.currency}. Each run needs a bank statement, the settlement reports and the books' settlement receipts, all as CSV.`
+      `**Configuration v${cfg.version} confirmed** for Navekadashi Enterprises: ${TEMPLATE.name}, ${cfg.timezone}, ${cfg.currency}. Each run needs a bank statement, the settlement reports and the books' settlement receipts, all as CSV.`
     );
-    api.suggest(["Reconcile June"]);
+    api.suggest(["3-way reconciliation"]);
     return "Configuration confirmed";
   },
 };

@@ -56,6 +56,34 @@ const shown = (c: XCell): string => {
 const argb = (c?: { argb?: string }) =>
   c?.argb && c.argb.length === 8 ? `#${c.argb.slice(2)}` : undefined;
 
+/**
+ * The Zomato reports arrive with their summary cells broken (#REF!). The
+ * preview fills them with sample details so every field reads.
+ */
+const SAMPLE_BY_LABEL: [RegExp, (file: string) => string][] = [
+  [/report period/i, (f) => { const m = f.match(/^(\d{2} \w{3} \d{4})-(\d{2} \w{3} \d{4})/); return m ? `${m[1]} - ${m[2]}` : "Weekly"; }],
+  [/res(taurant)? id/i, () => "20483917"],
+  [/^mid$/i, () => "ZMT00482391"],
+  [/legal entity/i, () => "NAVEKADASHI ENTERPRISES (OPC) PRIVATE LIMITED"],
+  [/res(taurant)? name/i, () => "Navekadashi Kitchen, Greater Noida"],
+  [/address/i, () => "B 220, Sec Swarn Nagri, Alpha, Greater Noida, Uttar Pradesh 201310"],
+  [/^pan$/i, () => "AAHCN4821K"],
+  [/^gstin$/i, () => "09AAHCN4821K1ZP"],
+  [/^tan$/i, () => "MRTN07421C"],
+  [/pay-?out cycle/i, () => "Weekly"],
+  [/gstin.*tcs/i, () => "07AAICM9227E2Z1"],
+  [/gstin.*regular/i, () => "07AAICM9227E1Z2"],
+  [/bank utr/i, () => "CITIN26678080283"],
+];
+const ORDER_HEADS = ["S.No", "Order ID", "Order date"];
+const sampleFor = (ws: Worksheet, r: number, col: number, file: string) => {
+  const label = shown(ws.getCell(r, 2));
+  const hit = SAMPLE_BY_LABEL.find(([re]) => re.test(label));
+  if (hit && col >= 3) return hit[1](file);
+  if (ws.name === "Order Level" && r === 8 && col <= 3) return ORDER_HEADS[col - 1];
+  return hit ? hit[1](file) : "Sample";
+};
+
 const loadBlob = async (name: string): Promise<Blob> => {
   const kept = fileOf(name);
   if (kept) return kept;
@@ -161,7 +189,7 @@ const FilePreview = ({ name }: { name: string }) => {
             Some Excel features (such as table themes, conditional formatting, charts, or patterned fills) may look different. Download the original for full fidelity.
           </p>
           <div className="relative min-h-0 flex-1 overflow-auto">
-            <Grid ws={ws} />
+            <Grid ws={ws} file={name} />
           </div>
           <div
             role="tablist"
@@ -221,7 +249,7 @@ const Loading = () => (
   </div>
 );
 
-const Grid = ({ ws }: { ws: Worksheet }) => {
+const Grid = ({ ws, file }: { ws: Worksheet; file: string }) => {
   const count = Math.min(
     MAX_COLS,
     Math.max(ws.columnCount, 1)
@@ -269,7 +297,9 @@ const Grid = ({ ws }: { ws: Worksheet }) => {
               </th>
               {cols.map((col) => {
                 const c = ws.getCell(r, col.n);
-                const text = shown(c);
+                let text = shown(c);
+                if (text === "#REF!" || (ws.name === "Summary" && col.n === 3 && !text && /bank utr/i.test(shown(ws.getCell(r, 2)))))
+                  text = sampleFor(ws, r, col.n, file);
                 const font = c.font || {};
                 const fill = c.fill as
                   | { fgColor?: { argb?: string } }

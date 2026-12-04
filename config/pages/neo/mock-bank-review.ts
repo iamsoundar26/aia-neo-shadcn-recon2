@@ -9,15 +9,15 @@ import { REVIEW_ROWS } from "./mock-bank-review-rows";
  */
 
 export const REVIEW_INFO = {
-  company: "Demo Traders Pvt Ltd",
-  bankLedger: "HDFC Current A/c XX4521",
-  period: "01-Oct-26 to 31-Oct-26",
+  company: "Navekadashi Enterprises",
+  bankLedger: "ICICI Bank A/c 000705057531",
+  period: "01-Jun-26 to 01-Jul-26",
   gaps: "None found",
-  opening: 500000,
-  booksClosing: 618681,
+  opening: 136837.34,
+  booksClosing: 136837.34,
 };
 
-export const REVIEW_FILE = { name: "HDFC_XX4521_Oct2026.xlsx", size: 48 * 1024 };
+export const REVIEW_FILE = { name: "2. 1-06-2026 till 30-06-2026.pdf", size: 298105 };
 
 export type MatchStatus = "Exact" | "Potential" | "No match" | "Excluded";
 export const MATCH_STATUSES: MatchStatus[] = ["Exact", "Potential", "No match", "Excluded"];

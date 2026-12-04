@@ -588,10 +588,10 @@ const Settings = ({ companyName }: { companyName?: string }) => {
   const title = view.k === "home" ? "Settings" : view.k === "modules" ? "Accounting policy" : `${view.m} policy`;
   const sub =
     view.k === "home"
-      ? companyName || "Tally Demo Company"
+      ? companyName || "Navekadashi Enterprises"
       : view.k === "modules"
         ? "Choose a module to see its policies and rules."
-        : companyName || "Tally Demo Company";
+        : companyName || "Navekadashi Enterprises";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto bg-background p-6" data-testid="settings-page">

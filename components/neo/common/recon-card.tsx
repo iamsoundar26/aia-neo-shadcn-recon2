@@ -167,7 +167,7 @@ const ConfigView = ({ company }: { company: string }) => {
       <DocLede
         context={`Confirmed by ${cfg.confirmedBy}, ${when(cfg.confirmedAt)} · reused by every later run until changed`}
       >
-        <strong>Configuration v{cfg.version}</strong> for Tally Demo Company:{" "}
+        <strong>Configuration v{cfg.version}</strong> for Navekadashi Enterprises:{" "}
         {cfg.template}, reconciled in {cfg.currency} on {cfg.timezone} time.
       </DocLede>
       <DocSection

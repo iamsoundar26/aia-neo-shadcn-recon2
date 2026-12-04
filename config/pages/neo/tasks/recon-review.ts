@@ -53,7 +53,7 @@ const reconReview: NeoTask = {
       submitForReview(run.id);
       api.show({ kind: "recon", company, runId: run.id, view: "review" });
       await api.say(
-        `**Version ${v.n} of ${p.label} is pending review.** The reviewer sees its totals, ${v.exceptions.length} unresolved item${v.exceptions.length === 1 ? "" : "s"}, ${v.completeness === "partial" ? "the excluded rows, " : ""}and the source and rule versions. You hold the reviewer role for Tally Demo Company too, so you can record it now.`
+        `**Version ${v.n} of ${p.label} is pending review.** The reviewer sees its totals, ${v.exceptions.length} unresolved item${v.exceptions.length === 1 ? "" : "s"}, ${v.completeness === "partial" ? "the excluded rows, " : ""}and the source and rule versions. You hold the reviewer role for Navekadashi Enterprises too, so you can record it now.`
       );
       api.suggest([`Record the review for ${p.short}`]);
       return "Pending review";

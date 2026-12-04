@@ -94,7 +94,7 @@ export const canvasTitle = (card: NeoCard): { title: string; meta: string } => {
       };
     }
     case "sales-entries":
-      return { title: "Sales Entries", meta: "Invoices made from this reconciliation" };
+      return { title: "Sales Entries", meta: "Entries created from this reconciliation" };
     case "voucher-desk": {
       const n = card.files.length;
       return {

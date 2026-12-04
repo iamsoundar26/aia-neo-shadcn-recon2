@@ -198,7 +198,7 @@ const Canvas = ({ variant }: Props) => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       const t = e.target as HTMLElement;
-      if (t.closest("[role=dialog], [role=menu], [role=listbox]")) return;
+      if (t?.closest?.("[role=dialog], [role=menu], [role=listbox]")) return;
       e.preventDefault();
       closeBankPanel();
     };
@@ -211,7 +211,7 @@ const Canvas = ({ variant }: Props) => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
       const t = e.target as HTMLElement;
-      if (t.closest("[role=dialog], [role=menu], [role=listbox]")) return;
+      if (t?.closest?.("[role=dialog], [role=menu], [role=listbox]")) return;
       e.preventDefault();
       e.stopPropagation();
       if (expanded) restore();
