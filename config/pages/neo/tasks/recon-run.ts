@@ -286,6 +286,8 @@ const TRACED_FILE = "3way_recon_2026-06-01.xlsx";
 
 /** What Neo says once it has traced the deductions into the workbook. */
 const TRACED_FINDINGS = [
+  "**Order-level result:** of the 275 Zomato orders supplied, 248 match a June POS order: 227 exactly and 21 that differ by ₹0.01. 1 order (8258131931) is not in June POS, and 26 July orders sit outside June.",
+  "",
   "I traced the deductions to the detail sheets. The ₹4.02 is labelled “Carry Forward payout from previous week,” not a service charge. The ₹239.88 penalty links to an order rejected because the restaurant was closed. The ₹140 compensation links to a specific delivered order, but the report does not give the complaint reason. I'll record these findings and their source references in the workbook.",
   "",
   `Done. I added a **Charge Review** sheet and updated **Exceptions** in **${TRACED_FILE}**. The workbook is saved.`,
@@ -297,6 +299,8 @@ const TRACED_FINDINGS = [
   "| **₹239.88 rejection penalty** | Linked to order 8312213994, rejected because “**Restaurant is closed.**” The order-level sheet labels it compensation/recoupment, while the payout summary calls it rejection penalty; that label conflict is recorded. |",
   "| **₹140 compensation** | Linked to delivered order 8306358325. The report identifies the charge but does **not** provide the complaint reason. |",
   "| **₹444.02 cancellation addition** | Linked to order 8305864255, cancelled due to delay after rider pickup. Recorded separately as an addition, not a charge. |",
+  "",
+  "The last report shows **₹379.88 in other order-level deductions**, the ₹140 compensation and the ₹239.88 penalty. Both orders are dated 4 and 5 July, so they belong to the July payouts and are **not missing June sales**.",
   "",
   "Source files, sheets and row references are included. **Tracing a charge does not establish that it was authorised or contractually correct; bank receipt verification is also still open.**",
   "",
