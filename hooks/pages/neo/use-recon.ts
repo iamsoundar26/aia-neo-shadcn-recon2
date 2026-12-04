@@ -574,7 +574,8 @@ const labelOf = (s: SourceRow) =>
 /** The question an absent bank reference raises, per provider (US-05). */
 const NO_REF_Q = (provider: string): ReconQuestion => ({
   id: `no-ref:${provider}`,
-  text: `${provider}'s bank credits carry no payout reference. How should this run treat them?`,
+  // Said as Zomato in the chat; the question id keeps the provider.
+  text: `${provider === "Swiggy" ? "Zomato" : provider}'s bank credits carry no payout reference. How should this run treat them?`,
   detail:
     "Without a shared reference there's no automatic three-way match (R4, R7). Your answer applies to this run only; saving it to the configuration is a separate step.",
   exceptionIds: [],
@@ -582,7 +583,7 @@ const NO_REF_Q = (provider: string): ReconQuestion => ({
     {
       id: "link",
       label: "Link exact amounts on the expected date",
-      hint: `Link each ${provider} payout to the one credit from the payer with its exact net, on its expected date or up to 2 days after`,
+      hint: `Link each ${provider === "Swiggy" ? "Zomato" : provider} payout to the one credit from the payer with its exact net, on its expected date or up to 2 days after`,
     },
     {
       id: "leave",

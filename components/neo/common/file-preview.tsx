@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import type { Cell as XCell, Workbook, Worksheet } from "exceljs";
-import { Download, Loader2, Lock } from "@/components/icons";
+import { Download, FileText, Loader2, Lock } from "@/components/icons";
 import { asset } from "@/lib/base-path";
 import { fileOf } from "@/utils/pages/neo/attachment-files";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,11 @@ import { cn } from "@/lib/utils";
  * dropped are read from memory; the sample files are served from
  * public/neo-sample.
  */
+
+const PdfReader = dynamic(() => import("./pdf-reader"), {
+  ssr: false,
+  loading: () => <Loading />,
+});
 
 const MAX_ROWS = 300;
 const MAX_COLS = 26;
@@ -60,21 +66,31 @@ const loadBlob = async (name: string): Promise<Blob> => {
 
 const FilePreview = ({ name }: { name: string }) => {
   const pdf = /\.pdf$/i.test(name);
+  const [blob, setBlob] = useState<Blob | null>(null);
   const [url, setUrl] = useState<string>();
   const [wb, setWb] = useState<Workbook | null>(null);
   const [sheet, setSheet] = useState<string>();
   const [failed, setFailed] = useState(false);
+  // Some browsers don't open a PDF inside a page: they would show a blank or
+  // black frame, so those get the download card instead.
+  const [inlinePdf, setInlinePdf] = useState(true);
+  useEffect(() => {
+    const v = (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled;
+    if (v === false) setInlinePdf(false);
+  }, []);
 
   useEffect(() => {
     let live = true;
     let made: string | undefined;
     setWb(null);
     setUrl(undefined);
+    setBlob(null);
     setSheet(undefined);
     setFailed(false);
     loadBlob(name)
       .then(async (b) => {
         if (!live) return;
+        setBlob(b);
         made = URL.createObjectURL(b);
         setUrl(made);
         if (!pdf) {
@@ -104,6 +120,16 @@ const FilePreview = ({ name }: { name: string }) => {
           <Lock className="h-3.5 w-3.5 flex-none text-pi-body" />
           <span className="truncate">You can view this report, but you can&apos;t edit it.</span>
         </div>
+        {url && pdf && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex h-8 flex-none items-center rounded-md px-2.5 text-body-3 font-medium text-pi-brand hover:bg-pi-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+          >
+            Open in new tab
+          </a>
+        )}
         {url && (
           <a
             href={url}
@@ -118,14 +144,10 @@ const FilePreview = ({ name }: { name: string }) => {
       </div>
 
       {failed ? (
-        <p className="p-8 text-body-3 text-pi-body">This file couldn&apos;t be opened.</p>
+        <NoPreview name={name} url={url} />
       ) : pdf ? (
-        url ? (
-          <iframe
-            title={name}
-            src={`${url}#toolbar=0&view=FitH`}
-            className="min-h-0 w-full flex-1 border-0"
-          />
+        blob ? (
+          <PdfReader file={blob} fallback={<NoPreview name={name} url={url} />} />
         ) : (
           <Loading />
         )
@@ -172,6 +194,26 @@ const FilePreview = ({ name }: { name: string }) => {
     </div>
   );
 };
+
+/** When a file can't be shown here: say so, and offer the original. */
+const NoPreview = ({ name, url }: { name: string; url?: string }) => (
+  <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-8 text-center">
+    <FileText className="h-5 w-5 text-pi-body" strokeWidth={1.5} />
+    <p className="mt-1 text-body-3 text-pi-ink">{name}</p>
+    <p className="max-w-[360px] text-[12px] leading-5 text-pi-body">
+      Inline preview not yet supported for this format. Download to open the file.
+    </p>
+    <a
+      href={url}
+      download={name}
+      aria-disabled={!url}
+      className="mt-2 inline-flex h-9 items-center gap-2 rounded-md border border-pi-line-2 bg-background px-3.5 text-body-3 font-medium text-pi-ink shadow-contact hover:bg-pi-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+    >
+      <Download className="h-4 w-4" />
+      Download
+    </a>
+  </div>
+);
 
 const Loading = () => (
   <div className="grid flex-1 place-items-center text-pi-body">
