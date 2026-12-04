@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { IconAction } from "./turn-actions";
 import { useStore } from "@/components/inbox/v2/store";
 import { useNeo } from "@/hooks/pages/neo/use-neo";
-import { openDocPreview } from "@/hooks/pages/neo/use-doc-preview";
+import { openDocPreview, useDocPreview } from "@/hooks/pages/neo/use-doc-preview";
 import { fileOf } from "@/utils/pages/neo/attachment-files";
 import { SAMPLE_FILE_NAMES } from "@/config/pages/neo/sample-files";
 
@@ -22,6 +22,7 @@ import { SAMPLE_FILE_NAMES } from "@/config/pages/neo/sample-files";
  */
 const AttachmentTile = ({ name }: { name: string }) => {
   const neo = useNeo();
+  const openId = useDocPreview();
   const { items } = useStore();
   const doc = items.find((x) => x.uploadBatch && x.file.name === name && x.status !== "Deleted");
   const body = (
@@ -35,8 +36,11 @@ const AttachmentTile = ({ name }: { name: string }) => {
       </span>
     </>
   );
-  const base =
-    "flex max-w-[13rem] items-center gap-2 rounded-lg border border-pi-line bg-background py-1.5 pl-1.5 pr-2.5 shadow-contact";
+  const selected = openId === (doc ? doc.id : `file:${name}`);
+  const base = cn(
+    "flex max-w-[13rem] items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-2.5 shadow-contact",
+    selected ? "border-pi-brand-border bg-pi-brand-tint" : "border-pi-line bg-background"
+  );
   const file = !doc && (fileOf(name) || SAMPLE_FILE_NAMES.includes(name));
   if (!doc && !file) return <div className={base}>{body}</div>;
   return (
@@ -48,9 +52,11 @@ const AttachmentTile = ({ name }: { name: string }) => {
         neo.setCanvas(null);
         openDocPreview(doc ? doc.id : `file:${name}`);
       }}
+      aria-pressed={selected}
       className={cn(
         base,
-        "transition-colors hover:border-pi-line-2 hover:bg-pi-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+        "transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border",
+        !selected && "hover:border-pi-line-2 hover:bg-pi-fill"
       )}
     >
       {body}

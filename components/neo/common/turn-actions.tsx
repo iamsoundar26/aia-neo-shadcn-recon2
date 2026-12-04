@@ -65,6 +65,8 @@ type Props = {
   onRef: (ref: NeoRef) => void;
   /** The run changed records that can still be put back. */
   onUndo?: () => void;
+  /** One message's own row: copy and rate, no retry. */
+  compact?: boolean;
 };
 
 /**
@@ -80,6 +82,7 @@ const TurnActions = ({
   onRate,
   onRef,
   onUndo,
+  compact,
 }: Props) => {
   const [copied, setCopied] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -119,9 +122,11 @@ const TurnActions = ({
           )}
         </IconAction>
       )}
-      <IconAction label="Retry" disabled={!canRetry} onClick={onRetry}>
-        <RotateCcw className="h-3.5 w-3.5" />
-      </IconAction>
+      {!compact && (
+        <IconAction label="Retry" disabled={!canRetry} onClick={onRetry}>
+          <RotateCcw className="h-3.5 w-3.5" />
+        </IconAction>
+      )}
       {rated && (
         <>
           <IconAction

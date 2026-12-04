@@ -1,7 +1,8 @@
 import React from "react";
 import { FileSpreadsheet, FileText } from "@/components/icons";
+import { cn } from "@/lib/utils";
 import type { NeoUploadFile } from "@/types/pages/neo";
-import { openDocPreview } from "@/hooks/pages/neo/use-doc-preview";
+import { openDocPreview, useDocPreview } from "@/hooks/pages/neo/use-doc-preview";
 import { useNeo } from "@/hooks/pages/neo/use-neo";
 
 type Pair = { question?: string; answer: string };
@@ -33,6 +34,7 @@ const sizeOf = (n: number) =>
 
 const ReplyBubble = ({ children, title, pairs, files, heading }: Props) => {
   const neo = useNeo();
+  const openId = useDocPreview();
   if (files && files.length)
     return (
       <section
@@ -56,7 +58,13 @@ const ReplyBubble = ({ children, title, pairs, files, heading }: Props) => {
                   neo.setCanvas(null);
                   openDocPreview(`file:${f.name}`);
                 }}
-                className="flex h-[52px] w-[104px] flex-col items-center justify-center gap-0.5 rounded-lg border border-pi-line-2 bg-pi-fill px-2 transition-colors hover:border-pi-line hover:bg-pi-head-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+                aria-pressed={openId === `file:${f.name}`}
+                className={cn(
+                  "flex h-[52px] w-[104px] flex-col items-center justify-center gap-0.5 rounded-lg border px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border",
+                  openId === `file:${f.name}`
+                    ? "border-pi-brand-border bg-pi-brand-tint"
+                    : "border-pi-line-2 bg-pi-fill hover:border-pi-line hover:bg-pi-head-bg"
+                )}
               >
                 <Icon
                   className={`h-3.5 w-3.5 flex-none ${pdf ? "text-status-error" : "text-status-success"}`}

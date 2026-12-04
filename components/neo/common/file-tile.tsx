@@ -1,6 +1,7 @@
 import React from "react";
 import { FileSpreadsheet } from "@/components/icons";
-import { openDocPreview } from "@/hooks/pages/neo/use-doc-preview";
+import { cn } from "@/lib/utils";
+import { openDocPreview, useDocPreview } from "@/hooks/pages/neo/use-doc-preview";
 import { useNeo } from "@/hooks/pages/neo/use-neo";
 
 const sizeOf = (n: number) =>
@@ -11,6 +12,7 @@ const sizeOf = (n: number) =>
 /** A file Neo made, in the chat: opens the real file read-only beside it. */
 const FileTile = ({ name, size }: { name: string; size: number }) => {
   const neo = useNeo();
+  const selected = useDocPreview() === `file:${name}`;
   return (
     <button
       type="button"
@@ -19,7 +21,13 @@ const FileTile = ({ name, size }: { name: string; size: number }) => {
         neo.setCanvas(null);
         openDocPreview(`file:${name}`);
       }}
-      className="flex w-full max-w-[320px] items-center gap-3 rounded-xl border border-pi-line bg-background p-3 text-left shadow-contact transition-colors hover:bg-pi-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+      aria-pressed={selected}
+      className={cn(
+        "flex w-full max-w-[320px] items-center gap-3 rounded-xl border p-3 text-left shadow-contact transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border",
+        selected
+          ? "border-pi-brand-border bg-pi-brand-tint"
+          : "border-pi-line bg-background hover:bg-pi-fill"
+      )}
     >
       <span className="grid h-10 w-10 flex-none place-items-center rounded-lg bg-pi-fill text-pi-body">
         <FileSpreadsheet className="h-[18px] w-[18px]" />

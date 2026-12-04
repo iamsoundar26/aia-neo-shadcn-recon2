@@ -330,6 +330,7 @@ const Thread = ({ variant, onPrompt, scope, header, onOpenScope }: Props) => {
                       />
                     ) : (
                       ((m) => (
+                        <React.Fragment key={m.id}>
                         <Message
                           key={m.id}
                           message={m}
@@ -370,6 +371,27 @@ const Thread = ({ variant, onPrompt, scope, header, onOpenScope }: Props) => {
                                   : undefined
                           }
                         />
+                        {/* Each answer in a long turn can be rated as it
+                            arrives; the turn's last one takes the full row
+                            below once the run is idle. */}
+                        {m.text &&
+                          !m.streaming &&
+                          !m.card &&
+                          !(m === rated && !running) && (
+                            <div className="-ml-1.5 -mt-3 flex items-center gap-1">
+                              <TurnActions
+                                compact
+                                messages={[m]}
+                                rated={m}
+                                sources={[]}
+                                canRetry={false}
+                                onRetry={() => undefined}
+                                onRate={(v, note) => neo.rate(m.id, v, note)}
+                                onRef={neo.goTo}
+                              />
+                            </div>
+                          )}
+                        </React.Fragment>
                       ))(seg)
                     )
                   )}
