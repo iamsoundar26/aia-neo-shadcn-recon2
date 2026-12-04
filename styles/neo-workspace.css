@@ -127,13 +127,13 @@ html[data-neo-open] [data-sonner-toaster][data-y-position="bottom"] {
 .neo-prose {
   font-family: var(--font-family-reading);
   font-optical-sizing: auto;
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--pi-ink);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .neo-panel .neo-prose {
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.6;
 }
 .neo-prose > :first-child {
@@ -185,8 +185,8 @@ html[data-neo-open] [data-sonner-toaster][data-y-position="bottom"] {
 }
 .neo-prose h1,
 .neo-prose h2 {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 22px;
   letter-spacing: -0.01em;
 }
 .neo-prose h3,
@@ -241,7 +241,7 @@ html[data-neo-open] [data-sonner-toaster][data-y-position="bottom"] {
   width: 100%;
   border-collapse: collapse;
   font-family: var(--font-family-primary);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 18px;
 }
 .neo-prose .neo-table th {

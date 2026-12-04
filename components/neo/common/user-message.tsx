@@ -199,7 +199,7 @@ const UserMessage = ({
         <p
           ref={body}
           className={cn(
-            "whitespace-pre-wrap text-[14px] leading-[22px] text-pi-ink",
+            "whitespace-pre-wrap text-[13.5px] leading-[22px] text-pi-ink",
             tall && !expanded && "overflow-hidden"
           )}
           style={tall && !expanded ? { maxHeight: FOLD } : undefined}
