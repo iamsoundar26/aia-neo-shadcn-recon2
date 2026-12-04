@@ -99,7 +99,7 @@ export const todayFor = (company: string): TodayItem[] => {
       kind: "done",
     });
   };
-  period("sep", "September");
+  period("sep", "June");
   const sep = latestRun(company, "sep");
   if (sep && currentVersion(sep)?.review.startsWith("reviewed"))
     period("oct", "1–15 October");

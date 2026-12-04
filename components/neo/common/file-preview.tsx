@@ -1,0 +1,269 @@
+import React, { useEffect, useMemo, useState } from "react";
+import type { Cell as XCell, Workbook, Worksheet } from "exceljs";
+import { Download, Loader2, Lock } from "@/components/icons";
+import { asset } from "@/lib/base-path";
+import { fileOf } from "@/utils/pages/neo/attachment-files";
+import { cn } from "@/lib/utils";
+
+/**
+ * A file the person attached, read-only in the side panel: the real file,
+ * drawn the way the report viewer draws a workbook (column letters, row
+ * numbers, sheet tabs along the bottom), or the PDF itself. Files they
+ * dropped are read from memory; the sample files are served from
+ * public/neo-sample.
+ */
+
+const MAX_ROWS = 300;
+const MAX_COLS = 26;
+
+const LETTERS = (n: number) => {
+  let s = "";
+  for (let i = n; i > 0; i = Math.floor((i - 1) / 26))
+    s = String.fromCharCode(65 + ((i - 1) % 26)) + s;
+  return s;
+};
+
+const shown = (c: XCell): string => {
+  const raw = c.value as unknown;
+  let v: unknown = raw;
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    if ("error" in o) return String(o.error);
+    if ("formula" in o || "sharedFormula" in o) {
+      const r = o.result as unknown;
+      if (r && typeof r === "object" && "error" in (r as object))
+        return String((r as { error: unknown }).error);
+      v = r ?? "";
+    } else if ("richText" in o)
+      v = (o.richText as { text: string }[]).map((t) => t.text).join("");
+    else if ("text" in o) v = o.text;
+    else if (v instanceof Date) v = v.toLocaleDateString("en-GB");
+  }
+  if (v === null || v === undefined) return "";
+  if (typeof v === "number")
+    return Number.isInteger(v)
+      ? String(v)
+      : v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  return String(v);
+};
+
+const argb = (c?: { argb?: string }) =>
+  c?.argb && c.argb.length === 8 ? `#${c.argb.slice(2)}` : undefined;
+
+const loadBlob = async (name: string): Promise<Blob> => {
+  const kept = fileOf(name);
+  if (kept) return kept;
+  const res = await fetch(asset(`/neo-sample/${encodeURIComponent(name)}`));
+  if (!res.ok) throw new Error("missing");
+  return res.blob();
+};
+
+const FilePreview = ({ name }: { name: string }) => {
+  const pdf = /\.pdf$/i.test(name);
+  const [url, setUrl] = useState<string>();
+  const [wb, setWb] = useState<Workbook | null>(null);
+  const [sheet, setSheet] = useState<string>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    let made: string | undefined;
+    setWb(null);
+    setUrl(undefined);
+    setSheet(undefined);
+    setFailed(false);
+    loadBlob(name)
+      .then(async (b) => {
+        if (!live) return;
+        made = URL.createObjectURL(b);
+        setUrl(made);
+        if (!pdf) {
+          const { Workbook } = await import("exceljs");
+          const w = new Workbook();
+          await w.xlsx.load(await b.arrayBuffer());
+          if (live) setWb(w);
+        }
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [name, pdf]);
+
+  const sheets = useMemo(
+    () => (wb ? wb.worksheets.filter((w) => w.state === "visible") : []),
+    [wb]
+  );
+  const ws = sheets.find((w) => w.name === sheet) || sheets[0];
+
+  return (
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-background">
+      <div className="flex flex-none items-center gap-2.5 border-b border-pi-line px-4 py-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-pi-fill px-3 py-2 text-body-3 text-pi-ink">
+          <Lock className="h-3.5 w-3.5 flex-none text-pi-body" />
+          <span className="truncate">You can view this report, but you can&apos;t edit it.</span>
+        </div>
+        {url && (
+          <a
+            href={url}
+            download={name}
+            title="Download the original"
+            aria-label="Download the original"
+            className="grid h-8 w-8 flex-none place-items-center rounded-md text-pi-body hover:bg-pi-fill hover:text-pi-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
+          >
+            <Download className="h-4 w-4" />
+          </a>
+        )}
+      </div>
+
+      {failed ? (
+        <p className="p-8 text-body-3 text-pi-body">This file couldn&apos;t be opened.</p>
+      ) : pdf ? (
+        url ? (
+          <iframe
+            title={name}
+            src={`${url}#toolbar=0&view=FitH`}
+            className="min-h-0 w-full flex-1 border-0"
+          />
+        ) : (
+          <Loading />
+        )
+      ) : !ws ? (
+        <Loading />
+      ) : (
+        <>
+          <p className="flex-none px-4 pb-1 pt-3 text-[12px] leading-5 text-pi-body">
+            Some formulas have no saved result. Open and recalculate the original workbook in Excel to see those values.
+            <br />
+            Some Excel features (such as table themes, conditional formatting, charts, or patterned fills) may look different. Download the original for full fidelity.
+          </p>
+          <div className="relative min-h-0 flex-1 overflow-auto">
+            <Grid ws={ws} />
+          </div>
+          <div
+            role="tablist"
+            aria-label="Sheets"
+            className="flex flex-none gap-0.5 overflow-x-auto border-t border-pi-line bg-pi-head-bg px-2"
+          >
+            {sheets.map((w) => {
+              const on = w.name === ws.name;
+              return (
+                <button
+                  key={w.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => setSheet(w.name)}
+                  className={cn(
+                    "-mt-px flex h-9 flex-none items-center border-t-2 px-3 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border",
+                    on
+                      ? "border-pi-brand bg-background text-pi-ink"
+                      : "border-transparent text-pi-body hover:text-pi-ink"
+                  )}
+                >
+                  {w.name}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const Loading = () => (
+  <div className="grid flex-1 place-items-center text-pi-body">
+    <Loader2 className="h-4 w-4 animate-spin" />
+  </div>
+);
+
+const Grid = ({ ws }: { ws: Worksheet }) => {
+  const count = Math.min(
+    MAX_COLS,
+    Math.max(ws.columnCount, 1)
+  );
+  const cols = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => ({
+        n: i + 1,
+        width: Math.round((ws.getColumn(i + 1).width || 10) * 7 + 10),
+      })),
+    [ws, count]
+  );
+  const total = ws.rowCount;
+  const rows = Array.from({ length: Math.min(total, MAX_ROWS) }, (_, i) => i + 1);
+  return (
+    <>
+      <table
+        style={{ width: 40 + cols.reduce((n, c) => n + c.width, 0) }}
+        className="table-fixed border-separate border-spacing-0 text-[12px] leading-[18px] text-pi-ink"
+      >
+        <colgroup>
+          <col style={{ width: 40 }} />
+          {cols.map((c) => (
+            <col key={c.n} style={{ width: c.width }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr>
+            <th className="sticky left-0 top-0 z-30 h-6 border-b border-r border-pi-line bg-pi-head-bg" />
+            {cols.map((c) => (
+              <th
+                key={c.n}
+                className="sticky top-0 z-20 h-6 border-b border-r border-pi-line bg-pi-head-bg text-body-4 font-medium text-pi-body"
+              >
+                {LETTERS(c.n)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r}>
+              <th className="sticky left-0 z-10 border-b border-r border-pi-line bg-pi-head-bg px-1 text-right text-body-4 font-medium tabular-nums text-pi-body">
+                {r}
+              </th>
+              {cols.map((col) => {
+                const c = ws.getCell(r, col.n);
+                const text = shown(c);
+                const font = c.font || {};
+                const fill = c.fill as
+                  | { fgColor?: { argb?: string } }
+                  | undefined;
+                const right =
+                  typeof c.value === "number" ||
+                  (c.alignment as { horizontal?: string } | undefined)
+                    ?.horizontal === "right";
+                return (
+                  <td
+                    key={col.n}
+                    style={{
+                      color: argb(font.color as { argb?: string }),
+                      background: argb(fill?.fgColor),
+                    }}
+                    className={cn(
+                      "overflow-hidden text-ellipsis whitespace-nowrap border-b border-r border-pi-line px-1.5",
+                      font.bold && "font-semibold",
+                      right && "text-right tabular-nums"
+                    )}
+                  >
+                    {text}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {total > MAX_ROWS && (
+        <p className="px-4 py-3 text-[12px] text-pi-body">
+          Showing the first {MAX_ROWS} of {total.toLocaleString("en-IN")} rows. Download the original to see all of them.
+        </p>
+      )}
+    </>
+  );
+};
+
+export default FilePreview;

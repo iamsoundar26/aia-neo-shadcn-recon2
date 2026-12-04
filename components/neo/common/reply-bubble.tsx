@@ -1,6 +1,8 @@
 import React from "react";
 import { FileSpreadsheet, FileText } from "@/components/icons";
 import type { NeoUploadFile } from "@/types/pages/neo";
+import { openDocPreview } from "@/hooks/pages/neo/use-doc-preview";
+import { useNeo } from "@/hooks/pages/neo/use-neo";
 
 type Pair = { question?: string; answer: string };
 
@@ -30,42 +32,39 @@ const sizeOf = (n: number) =>
     : `${Math.max(1, Math.round(n / 1024))} KB`;
 
 const ReplyBubble = ({ children, title, pairs, files, heading }: Props) => {
+  const neo = useNeo();
   if (files && files.length)
     return (
       <section
         aria-label="Your files"
         data-testid="reply-files"
-        className="neo-reply-in ml-auto flex w-fit min-w-[260px] max-w-[88%] flex-col gap-2 self-end rounded-2xl bg-pi-bubble p-2.5"
+        className="neo-reply-in ml-auto flex w-full max-w-[560px] flex-col gap-3 self-end rounded-2xl bg-pi-bubble p-4"
       >
-        <p className="px-1.5 pt-0.5 text-[14px] leading-5 text-pi-faint">
-          {heading || `${files.length} file${files.length === 1 ? "" : "s"} added`}
-        </p>
-        <ul className="flex flex-col gap-1.5">
+        {heading && (
+          <p className="text-[14px] leading-[22px] text-pi-ink">{heading}</p>
+        )}
+        <ul className="flex flex-wrap justify-end gap-2">
           {files.map((f) => {
-            const Icon = /\.pdf$/i.test(f.name) ? FileText : FileSpreadsheet;
+            const pdf = /\.pdf$/i.test(f.name);
+            const Icon = pdf ? FileText : FileSpreadsheet;
             return (
-              <li
-                key={f.name}
-                className="flex items-center gap-3 rounded-xl border border-pi-line-2 bg-background px-2.5 py-2"
+              <li key={f.name}>
+              <button
+                type="button"
+                title={[f.name, f.label, sizeOf(f.size)].filter(Boolean).join(" · ")}
+                onClick={() => {
+                  neo.setCanvas(null);
+                  openDocPreview(`file:${f.name}`);
+                }}
+                className="flex h-[52px] w-[104px] flex-col items-center justify-center gap-0.5 rounded-lg border border-pi-line-2 bg-pi-fill px-2 transition-colors hover:border-pi-line hover:bg-pi-head-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
               >
-                <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-pi-brand-tint text-pi-brand">
-                  <Icon className="h-[18px] w-[18px]" />
+                <Icon
+                  className={`h-3.5 w-3.5 flex-none ${pdf ? "text-status-error" : "text-status-success"}`}
+                />
+                <span className="w-full truncate text-center text-[12px] leading-4 text-pi-ink">
+                  {f.name.replace(/\.[^.]+$/, "")}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-medium leading-5 text-pi-ink">
-                    {f.name}
-                  </span>
-                  <span className="block truncate text-[12px] leading-4 text-pi-body">
-                    {[
-                      f.label,
-                      f.range,
-                      f.rows ? `${f.rows.toLocaleString("en-IN")} rows` : "",
-                      sizeOf(f.size),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
-                </span>
+              </button>
               </li>
             );
           })}

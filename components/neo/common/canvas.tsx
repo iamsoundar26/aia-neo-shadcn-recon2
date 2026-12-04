@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { FileText, Landmark, Minimize } from "lucide-react";
 import Preview from "@/components/inbox/v2/preview";
+import FilePreview from "./file-preview";
 import { useStore } from "@/components/inbox/v2/store";
 import { closeDocPreview, useDocPreview } from "@/hooks/pages/neo/use-doc-preview";
 import { useBankWs } from "@/hooks/pages/neo/use-bank-ws";
@@ -180,7 +181,8 @@ const Canvas = ({ variant }: Props) => {
   // The original file a person attached, opened from their own message.
   const previewId = useDocPreview();
   const { items: inboxItems } = useStore();
-  const previewItem = previewId ? inboxItems.find((x) => x.id === previewId && x.status !== "Deleted") : undefined;
+  const previewFile = previewId?.startsWith("file:") ? previewId.slice(5) : undefined;
+  const previewItem = previewId && !previewFile ? inboxItems.find((x) => x.id === previewId && x.status !== "Deleted") : undefined;
   const previewMode = !!previewId && !bankMode;
   // Any document opened from the thread takes the panel back from the preview.
   useEffect(() => {
@@ -230,7 +232,7 @@ const Canvas = ({ variant }: Props) => {
   if (!m?.card && !bankMode && !previewMode) return null;
   const card = m?.card;
   const { title, meta } = previewMode
-    ? { title: previewItem?.file.name ?? "File", meta: "Original file" }
+    ? { title: previewFile ?? previewItem?.file.name ?? "File", meta: previewFile ? "Original file · Read only" : "Original file" }
     : bankMode
     ? {
         title: "Voucher",
@@ -246,6 +248,7 @@ const Canvas = ({ variant }: Props) => {
     (card?.kind === "recon-report" ||
       card?.kind === "bank-ws" ||
       card?.kind === "bank-review" ||
+      card?.kind === "sales-entries" ||
       card?.kind === "voucher-desk");
 
   const paneStyle = panel
@@ -419,7 +422,9 @@ const Canvas = ({ variant }: Props) => {
         </header>
         {previewMode ? (
           <div className="neo-canvas flex min-h-0 flex-1 flex-col bg-background" data-testid="source-panel">
-            {previewItem ? (
+            {previewFile ? (
+              <FilePreview name={previewFile} />
+            ) : previewItem ? (
               <Preview item={previewItem} />
             ) : (
               <div className="flex flex-1 items-center justify-center p-8 text-body-3 text-pi-body">

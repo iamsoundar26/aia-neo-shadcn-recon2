@@ -37,7 +37,7 @@ const reconExport: NeoTask = {
   title: "Export a reconciliation",
   match: (p) =>
     has(p, /\b(export|download|csv)\b/i) &&
-    has(p, /\b(sep|september|oct|october|recon\w*|run|result)/i)
+    has(p, /\b(sep|september|jun|june|oct|october|recon\w*|run|result)/i)
       ? 55
       : 0,
   run: async (api) => {

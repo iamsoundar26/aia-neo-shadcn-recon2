@@ -329,10 +329,10 @@ const ReconAgent = ({ company }: Props) => {
                 type="button"
                 disabled={!!unavailable}
                 title={unavailable}
-                onClick={() => void chat("Reconcile September")}
+                onClick={() => void chat("Reconcile June")}
                 className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-[14px] font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border disabled:opacity-50"
               >
-                Reconcile September
+                Reconcile June
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button

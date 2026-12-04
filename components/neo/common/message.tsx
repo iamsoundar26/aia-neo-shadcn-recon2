@@ -49,6 +49,8 @@ import { useRecon } from "@/hooks/pages/neo/use-recon";
 import { unanswered } from "@/utils/pages/neo/decisions";
 import AskOptions, { replyOfAsk } from "./ask-options";
 import ReplyBubble from "./reply-bubble";
+import FileTile from "./file-tile";
+import SalesEntries from "./sales-entries";
 import { GhostButton, PrimaryButton } from "./box-ui";
 import Prose from "./prose";
 import Reasoning from "./reasoning";
@@ -128,6 +130,10 @@ export const CardBody = ({
       return card.table ? <BankReviewTable scope="flow" /> : card.quick ? <BankFlowPanel /> : expanded ? <BankReviewTable scope="flow" /> : <ReviewGroups message={m} summary={card.summary} />;
     case "bank-match":
       return <MatchCard />;
+    case "sales-entries":
+      return <SalesEntries />;
+    case "file-tile":
+      return <FileTile name={card.name} size={card.size} />;
     case "voucher-desk":
       return expanded ? <DeskPanel card={card} /> : <DeskChat message={m} card={card} />;
     case "bank-stage":
@@ -142,6 +148,7 @@ export const CardBody = ({
 /** What kind of document it is, at a glance, in the header and the tile. */
 export const docIcon = (card: NeoCard) => {
   if (card.kind === "recon-report") return FileSpreadsheet;
+  if (card.kind === "sales-entries") return FileSpreadsheet;
   if (card.kind === "voucher-desk") return Folder;
   if (card.kind === "bank-ws" || card.kind === "bank-review") return card.kind === "bank-review" ? FileSpreadsheet : Landmark;
   switch (docShape(card)) {
@@ -478,9 +485,10 @@ const Message = ({
             title: undefined,
             files: used,
             heading:
-              chosen?.id === "sample"
+              card.prompt ||
+              (chosen?.id === "sample"
                 ? `Using the sample files · ${used.length}`
-                : undefined,
+                : undefined),
           };
         })()
     : m.ask && !live

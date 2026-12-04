@@ -24,6 +24,7 @@ export const opensInCanvas = (card?: NeoCard) =>
   card?.kind === "recon-report" ||
   card?.kind === "bank-ws" ||
   card?.kind === "bank-review" ||
+  card?.kind === "sales-entries" ||
   card?.kind === "voucher-desk";
 
 /** The tile's name and one-line summary for a document card. */
@@ -88,10 +89,12 @@ export const canvasTitle = (card: NeoCard): { title: string; meta: string } => {
       // Both bank reconciliations keep their approvals in the flow run.
       const f = flowStats();
       return {
-        title: "Review Table",
+        title: "Bank Entries",
         meta: `${REVIEW_INFO.bankLedger} · ${f.pending} to approve · ${f.approved} approved`,
       };
     }
+    case "sales-entries":
+      return { title: "Sales Entries", meta: "Invoices made from this reconciliation" };
     case "voucher-desk": {
       const n = card.files.length;
       return {
@@ -110,7 +113,9 @@ export const canvasTitle = (card: NeoCard): { title: string; meta: string } => {
  * store, so the latest showing is the document; earlier tiles open it too.
  */
 export const canvasKey = (card: NeoCard): string | null =>
-  card.kind === "voucher-desk"
+  card.kind === "sales-entries"
+    ? "sales-entries"
+    : card.kind === "voucher-desk"
     ? `desk:${card.batchId}`
     : card.kind === "bank-review"
     ? "bank-review"
@@ -134,6 +139,7 @@ export const docShape = (card: NeoCard): DocShape => {
     card.kind === "recon-report" ||
     card.kind === "bank-ws" ||
     card.kind === "bank-review" ||
+    card.kind === "sales-entries" ||
     card.kind === "voucher-desk"
   )
     return "ledger";

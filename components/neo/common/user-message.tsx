@@ -13,6 +13,8 @@ import { IconAction } from "./turn-actions";
 import { useStore } from "@/components/inbox/v2/store";
 import { useNeo } from "@/hooks/pages/neo/use-neo";
 import { openDocPreview } from "@/hooks/pages/neo/use-doc-preview";
+import { fileOf } from "@/utils/pages/neo/attachment-files";
+import { SAMPLE_FILE_NAMES } from "@/config/pages/neo/sample-files";
 
 /**
  * An attached file. When it was filed to Voucher Desk it opens the original in
@@ -35,7 +37,8 @@ const AttachmentTile = ({ name }: { name: string }) => {
   );
   const base =
     "flex max-w-[13rem] items-center gap-2 rounded-lg border border-pi-line bg-background py-1.5 pl-1.5 pr-2.5 shadow-contact";
-  if (!doc) return <div className={base}>{body}</div>;
+  const file = !doc && (fileOf(name) || SAMPLE_FILE_NAMES.includes(name));
+  if (!doc && !file) return <div className={base}>{body}</div>;
   return (
     <button
       type="button"
@@ -43,7 +46,7 @@ const AttachmentTile = ({ name }: { name: string }) => {
       data-testid="attachment-open"
       onClick={() => {
         neo.setCanvas(null);
-        openDocPreview(doc.id);
+        openDocPreview(doc ? doc.id : `file:${name}`);
       }}
       className={cn(
         base,

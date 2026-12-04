@@ -17,7 +17,7 @@ export const RECON_WELCOME = {
   media: {
     video: asset("/onboarding/neo-happy-flow.mp4"),
     poster: asset("/onboarding/neo-happy-flow-poster.png"),
-    alt: "A simplified animation of Neo: type “Match September payouts with my bank and books”, Neo checks the bank statement, payout reports and accounting records, then opens a sample reconciliation report. Happy-path illustration with setup and exception handling omitted.",
+    alt: "A simplified animation of Neo: type “Match June payouts with my bank and books”, Neo checks the bank statement, payout reports and accounting records, then opens a sample reconciliation report. Happy-path illustration with setup and exception handling omitted.",
     pause: "Pause preview",
     play: "Play preview",
     listTitle: "What the preview shows",
@@ -64,7 +64,7 @@ export const RECON_COMPLETION =
  * moment it matters; the rail above the chat shows where you are.
  */
 export const GUIDE_PROMPT = "Guide me through my first reconciliation";
-export const GUIDE_SAMPLE_PROMPT = "Reconcile September with the sample files";
+export const GUIDE_SAMPLE_PROMPT = "Reconcile June with the sample files";
 
 export const GUIDE_STEPS = [
   { n: 1, label: "Pick files" },

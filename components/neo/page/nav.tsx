@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   History,
   PanelLeftClose,
@@ -89,6 +89,24 @@ const NeoNav = ({ page, onPage, folded, onToggle, onHide }: Props) => {
   const busy = !!neo.busy;
   const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const closeSearch = () => {
+    setSearching(false);
+    setQuery("");
+  };
+  // ⌘K / Ctrl+K opens the search from anywhere in Neo.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearching(true);
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
 
   const grouped = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -210,140 +228,152 @@ const NeoNav = ({ page, onPage, folded, onToggle, onHide }: Props) => {
       </nav>
     );
 
+  const places = ITEMS.filter((it) => it.id !== "chat");
+  const flat = grouped.flatMap(([, list]) => list);
+  const fresh = neo.messages.length === 0 && page === "chat";
+  const BIG =
+    "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-body-3 font-normal transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none";
+
   return (
     <nav
       aria-label="Neo"
       className="flex w-60 flex-none flex-col border-r border-pi-line bg-background"
     >
-      <div className="flex flex-col gap-3 px-3 pb-3 pt-4">
-        {/* Tertiary (Bloocks outline): New chat is always there, so it
-            shouldn't outweigh the page's own primary action. */}
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            disabled={busy}
+      {/* The column's own title, with the fold control on its right. */}
+      <div className="flex h-12 flex-none items-center justify-between border-b border-pi-line px-4">
+        <h1 className="text-[16px] font-semibold text-pi-ink">Neo</h1>
+        {onHide && (
+          <button
+            type="button"
+            onClick={onHide}
+            aria-label="Hide chats"
+            title="Hide chats"
+            className={cn(
+              ICON_BTN,
+              "text-pi-body hover:bg-pi-fill hover:text-pi-ink"
+            )}
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      <ul className="flex flex-none flex-col gap-1 px-3 pb-3 pt-3">
+        <li>
+          <button
+            type="button"
+            disabled={busy || fresh}
             title={busy ? "Neo is working on the current chat" : undefined}
             onClick={() => {
               neo.reset();
               onPage("chat");
             }}
-            className="h-9 min-w-0 flex-1"
+            className={cn(
+              BIG,
+              "text-secondary-foreground hover:bg-accent disabled:text-pi-faint disabled:hover:bg-transparent"
+            )}
           >
-            <Plus />
-            New chat
-          </Button>
-          {onHide && (
-            <button
-              type="button"
-              onClick={onHide}
-              aria-label="Hide chats"
-              title="Hide chats"
-              className={cn(
-                ICON_BTN,
-                "flex-none text-pi-body hover:bg-pi-fill hover:text-pi-ink"
-              )}
-            >
-              <PanelLeftClose className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-        <ul className="flex flex-col gap-0.5">
-          {ITEMS.map((it) => {
-            const active = page === it.id;
-            return (
-              <li key={it.id}>
+            <Pencil className="h-[18px] w-[18px] flex-none" strokeWidth={1.75} />
+            <span className="flex-1 truncate">New chat</span>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            aria-expanded={searching}
+            onClick={() => (searching ? closeSearch() : setSearching(true))}
+            className={cn(
+              BIG,
+              "text-secondary-foreground hover:bg-accent",
+              searching && "bg-accent text-foreground"
+            )}
+          >
+            <Search className="h-[18px] w-[18px] flex-none" strokeWidth={1.75} />
+            <span className="flex-1 truncate">Search</span>
+            <kbd className="font-sans text-[12px] font-medium text-pi-faint">
+              ⌘K
+            </kbd>
+          </button>
+          {searching && (
+            <label className="mt-1 flex h-8 items-center gap-2 rounded-lg bg-background px-2.5 text-pi-faint ring-1 ring-inset ring-pi-line-2 focus-within:text-pi-body focus-within:ring-pi-brand-border">
+              <span className="sr-only">Search chats</span>
+              <input
+                ref={searchRef}
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+                placeholder="Search chats"
+                className="min-w-0 flex-1 border-0 !bg-transparent p-0 text-[13px] text-pi-ink shadow-none placeholder:text-pi-faint focus:ring-0 focus-visible:outline-none"
+              />
+              {query && (
                 <button
                   type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => onPage(it.id)}
-                  className={cn(ROW, active ? ON : OFF)}
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className="grid h-4 w-4 place-items-center rounded-sm hover:text-pi-ink"
                 >
-                  <it.icon
-                    className={cn(
-                      "h-[18px] w-[18px] flex-none",
-                      active ? "text-pi-brand" : "text-pi-body"
-                    )}
-                    strokeWidth={1.75}
-                  />
-                  <span className="flex-1 truncate">{it.label}</span>
+                  <X className="h-3 w-3" />
                 </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-
-      <div className="mx-4 border-t border-pi-line" />
-      <div className="flex items-center justify-between px-[18px] pb-2 pt-4">
-        <h2 className="text-body-4 font-semibold uppercase leading-4 tracking-[0.07em] text-pi-faint">
-          Recents
-        </h2>
-        {neo.chats.length > 0 && (
-          <span className="text-body-4 font-medium leading-4 tabular-nums text-pi-faint">
-            {neo.chats.length}
-          </span>
-        )}
-      </div>
-      {/* Search only once there's history to search. */}
-      {neo.chats.length > 0 && (
-        <div className="px-3 pb-1">
-          <label className="flex h-8 items-center gap-2 rounded-lg bg-background px-2.5 text-pi-faint ring-1 ring-inset ring-pi-line-2 transition-shadow duration-150 focus-within:text-pi-body focus-within:ring-pi-brand-border">
-            <Search className="h-3.5 w-3.5 flex-none" />
-            <span className="sr-only">Search chats</span>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-              placeholder="Search chats"
-              className="min-w-0 flex-1 border-0 !bg-transparent p-0 text-[12px] text-pi-ink shadow-none placeholder:text-pi-faint focus:ring-0 focus-visible:outline-none"
-            />
-            {query && (
+              )}
+            </label>
+          )}
+        </li>
+        {places.map((it) => {
+          const active = page === it.id;
+          return (
+            <li key={it.id}>
               <button
                 type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="grid h-4 w-4 place-items-center rounded-sm hover:text-pi-ink"
+                aria-current={active ? "page" : undefined}
+                onClick={() => onPage(it.id)}
+                className={cn(
+                  BIG,
+                  active
+                    ? "bg-accent text-foreground"
+                    : "text-secondary-foreground hover:bg-accent"
+                )}
               >
-                <X className="h-3 w-3" />
+                <it.icon
+                  className={cn(
+                    "h-[18px] w-[18px] flex-none",
+                    active ? "text-primary" : "text-secondary-foreground"
+                  )}
+                  strokeWidth={1.75}
+                />
+                <span className="flex-1 truncate">{it.label}</span>
               </button>
-            )}
-          </label>
-        </div>
-      )}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mx-4 border-t border-pi-line" />
+      <h2 className="px-5 pb-1 pt-4 text-[12px] font-medium text-pi-faint">
+        Recents
+      </h2>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-        {grouped.length === 0 && (
-          <p className="flex items-center gap-2 truncate px-2.5 py-2 text-[12px] text-pi-faint">
-            {query ? (
-              <Search className="h-3.5 w-3.5 flex-none" />
-            ) : (
-              <NeoChatIcon className="h-3.5 w-3.5 flex-none" />
-            )}
+        {flat.length === 0 && (
+          <p className="flex items-center gap-2 truncate px-2.5 py-2 text-[13px] text-pi-faint">
             {query ? "No chats match" : "No chats yet"}
           </p>
         )}
-        {grouped.map(([group, list]) => (
-          <section key={group} className="mt-4 first:mt-2">
-            <h3 className="px-2.5 pb-1 text-[12px] font-medium text-pi-faint">
-              {group}
-            </h3>
-            <ul>
-              {list.map((c) => (
-                <ChatRow
-                  key={c.id}
-                  chat={c}
-                  current={page === "chat" && c.id === neo.chatId}
-                  disabled={busy && c.id !== neo.chatId}
-                  renaming={renaming === c.id}
-                  onRenaming={(on) => setRenaming(on ? c.id : null)}
-                  onOpen={() => {
-                    neo.openChat(c.id);
-                    onPage("chat");
-                  }}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
+        <ul>
+          {flat.map((c) => (
+            <ChatRow
+              key={c.id}
+              chat={c}
+              current={page === "chat" && c.id === neo.chatId}
+              disabled={busy && c.id !== neo.chatId}
+              renaming={renaming === c.id}
+              onRenaming={(on) => setRenaming(on ? c.id : null)}
+              onOpen={() => {
+                neo.openChat(c.id);
+                onPage("chat");
+              }}
+            />
+          ))}
+        </ul>
       </div>
     </nav>
   );
@@ -412,10 +442,10 @@ const ChatRow = ({
         onClick={onOpen}
         className={cn(
           ROW,
-          "h-[30px] pr-8 text-[12px] disabled:opacity-50",
+          "h-8 pr-8 text-[13px] disabled:opacity-50",
           current
-            ? "bg-pi-fill font-medium text-pi-ink"
-            : "text-pi-body hover:bg-pi-fill hover:text-pi-ink"
+            ? "bg-accent text-foreground"
+            : "text-secondary-foreground hover:bg-accent"
         )}
       >
         <span

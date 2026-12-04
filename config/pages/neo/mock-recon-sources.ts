@@ -263,8 +263,8 @@ export const RECON_PERIODS: Record<
   sep: {
     from: "2026-09-01",
     to: "2026-09-30",
-    label: "September 2026",
-    short: "September",
+    label: "June 2026",
+    short: "June",
   },
   oct: {
     from: "2026-10-01",

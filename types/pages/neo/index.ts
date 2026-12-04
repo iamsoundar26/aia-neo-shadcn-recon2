@@ -153,6 +153,16 @@ export type NeoCard =
       kind: "guide-upload";
     }
   | {
+      /** The Sales module's invoices, as a document beside the chat. */
+      kind: "sales-entries";
+    }
+  | {
+      /** A file Neo made, as a tile in the chat; opens read-only beside it. */
+      kind: "file-tile";
+      name: string;
+      size: number;
+    }
+  | {
       /**
        * Neo waiting on your own files: the prompt box becomes a drop card
        * with one slot per source. `files` fills as they are added.
@@ -171,6 +181,8 @@ export type NeoCard =
       /** The run the files are for, shown on the card. */
       context?: { client: string; period: string; from: string; to: string };
       files: NeoUploadFile[];
+      /** The request that asked for them, shown above the files once added. */
+      prompt?: string;
       /** What "Use the sample" puts in the chat: the sample's files, read. */
       sample?: NeoUploadFile[];
       /** "Something else": anything Neo should know about these files. */

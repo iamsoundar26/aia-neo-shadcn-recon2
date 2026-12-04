@@ -110,7 +110,9 @@ export const decide = async (
   api: NeoTaskApi,
   title: string,
   items: Omit<NeoDecisionItem, "pick">[],
-  actions: NeoAction[]
+  actions: NeoAction[],
+  /** Neo's own words in the thread, in place of the generated question. */
+  lead?: string
 ) => {
   const card = {
     kind: "decisions" as const,
@@ -137,7 +139,9 @@ export const decide = async (
     pick(i)
       ? `I'd go with **${pick(i)}**; change it if that's not right.`
       : "Pick the one that fits.";
-  if (asked.length === 1)
+  if (lead !== undefined) {
+    if (lead) await api.say(lead);
+  } else if (asked.length === 1)
     await api.say(
       `I need one thing from you before I go on: **${asked[0].question}** ${asked[0].why ? `${asked[0].why} ` : ""}${ending(asked[0])}`
     );

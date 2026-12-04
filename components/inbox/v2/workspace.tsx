@@ -197,6 +197,7 @@ import {
   type Scenario,
 } from "./store";
 import { useTallySync } from "@/hooks/pages/inbox/use-tally-sync";
+import { publishVoucherSync } from "@/hooks/pages/neo/use-voucher-sync-status";
 import SyncConfirmModal from "./sync/sync-confirm-modal";
 import SyncProgressModal from "./sync/sync-progress-modal";
 import { RunRowList } from "./progress-run";
@@ -1553,6 +1554,14 @@ export default function Workspace() {
    * screen, and its Current Module is not a guess.
    */
   const sync = useTallySync({ items: books, route: moduleRoute ?? null });
+  // Neo's Sales Entries shows what this Sync did.
+  useEffect(() => {
+    publishVoucherSync({
+      synced: sync.syncedIds,
+      inFlight: sync.inFlightIds,
+      failed: sync.failedSyncIds,
+    });
+  }, [sync.syncedIds, sync.inFlightIds, sync.failedSyncIds]);
   // Neo's "Sync now" opens the same confirmation the toolbar does.
   const handledNeoSync = useRef<string | null>(null);
   useEffect(() => {

@@ -249,9 +249,9 @@ const reconEdit: NeoTask = {
     const company = api.context.company || getState().company;
     // A reason can name a date ("due 3 Oct"), so only "for/in October"
     // names the period; otherwise the company's latest run is changed.
-    const said = api.prompt.match(/\b(?:for|in)\s+(oct|sep)\w*/i)?.[1];
+    const said = api.prompt.match(/\b(?:for|in)\s+(oct|sep|jun)\w*/i)?.[1];
     const periodId: ReconPeriodId = said
-      ? (said.toLowerCase() as ReconPeriodId)
+      ? ((said.toLowerCase() === "oct" ? "oct" : "sep") as ReconPeriodId)
       : latestRunOf(company)?.periodId || "sep";
     api.stage(7);
 

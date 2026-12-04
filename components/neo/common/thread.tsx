@@ -399,12 +399,7 @@ const Thread = ({ variant, onPrompt, scope, header, onOpenScope }: Props) => {
                     ) &&
                     !t.neo[t.neo.length - 1].stopped && (
                       <div
-                        className={cn(
-                          "-ml-1.5 flex items-center gap-1 transition-opacity duration-150",
-                          last
-                            ? "opacity-100"
-                            : "opacity-0 focus-within:opacity-100 group-hover/turn:opacity-100"
-                        )}
+                        className="-ml-1.5 flex items-center gap-1"
                       >
                         {last && (
                           <span className="grid h-7 w-7 place-items-center">

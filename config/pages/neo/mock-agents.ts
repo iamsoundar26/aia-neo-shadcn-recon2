@@ -19,7 +19,7 @@ export const runPromptFor = (id?: string) =>
     ? "Reconcile my bank statement 2"
     : id === BANK_AGENT_ID
       ? "Reconcile my bank statement"
-      : "Check September";
+      : "Check June";
 
 export const MOCK_AGENTS: AgentProfile[] = [
   {

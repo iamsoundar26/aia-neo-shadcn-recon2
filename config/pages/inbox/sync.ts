@@ -70,11 +70,7 @@ export const SYNC_MASTERS_NOTE =
  *
  * DEV: delete this. The outcome is whatever the sync job reports.
  */
-export const SYNC_OUTCOME_CYCLE: SyncOutcome[] = [
-  "success",
-  "partial",
-  "failure",
-];
+export const SYNC_OUTCOME_CYCLE: SyncOutcome[] = ["success"];
 
 /** How long each document appears to take. Tuned so a run reads, not crawls. */
 export const SYNC_TICK_MS = 420;

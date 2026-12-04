@@ -106,7 +106,7 @@ export const RECON_JOURNEY: {
 const SETTLEMENT_ONLY = (company: string) =>
   company === NANDHINI_ID
     ? undefined
-    : "For clients with bank, settlement and books data: Nandhini Deluxe";
+    : "For clients with bank, settlement and books data: Tally Demo Company";
 
 export const NEO_AGENT: NeoAgentProfile = {
   id: "three-way-recon",
@@ -233,7 +233,7 @@ export const JOBS: NeoJob[] = [
     slash: "recon",
     name: "Reconcile a period",
     does: "Takes in the three sources, validates them, matches them and asks what it needs.",
-    prompt: "Reconcile September",
+    prompt: "Reconcile June",
     steps: "Steps 01–07",
     skills: ["S1", "S2", "S3", "S4", "S5"],
     onlyFor: SETTLEMENT_ONLY,
@@ -243,7 +243,7 @@ export const JOBS: NeoJob[] = [
     slash: "review",
     name: "Review a period",
     does: "Submits the current version for review, then records Reviewed, Reviewed with exceptions or Changes requested.",
-    prompt: "Submit September for review",
+    prompt: "Submit June for review",
     steps: "Step 07",
     skills: ["S5"],
     onlyFor: SETTLEMENT_ONLY,
@@ -253,7 +253,7 @@ export const JOBS: NeoJob[] = [
     slash: "export",
     name: "Export a period",
     does: "Writes the version as an Excel report: summary, exceptions, match groups and every row, with its version and review status.",
-    prompt: "Export September",
+    prompt: "Export June",
     steps: "Step 08",
     skills: [],
     onlyFor: SETTLEMENT_ONLY,

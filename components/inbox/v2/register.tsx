@@ -46,6 +46,7 @@ import { format, parseISO } from "date-fns";
 import FilterChip from "@/components/common/filter-chip";
 import DateFilter from "@/components/common/date-filter";
 import { T } from "./ui";
+import { HEADER_CLASS, Pager, TABLE_CLASS } from "./banking/table-parts";
 import { actor, routeNames, useStore, type Item, type Route } from "./store";
 import UploadedInvoicesTable from "./sales-upload/uploaded-invoices-table";
 
@@ -242,6 +243,8 @@ type RegisterProps = {
   pageSizes: number[];
   /** Rendered under the toolbar — the workspace's own filter controls. */
   children?: React.ReactNode;
+  /** Inside another surface (Neo): no page title, buttons or tabs, and the banking table's type and footer. */
+  bare?: boolean;
 };
 
 const REGISTER_COPY: Record<
@@ -319,6 +322,7 @@ const Register = ({
   onPageSizeChange,
   pageSizes,
   children,
+  bare,
 }: RegisterProps) => {
   const copy = REGISTER_COPY[route];
   const journal = route === "JV";
@@ -487,6 +491,7 @@ const Register = ({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {!bare && (
       <div className="flex flex-wrap items-center gap-3 px-6 pb-4 pt-5">
         <h1 className={cn(T.title, "mr-auto text-2xl")}>{copy.title}</h1>
         {/*
@@ -509,8 +514,9 @@ const Register = ({
           </Button>
         )}
       </div>
+      )}
 
-      {copy.tabs.length > 0 && (
+      {!bare && copy.tabs.length > 0 && (
         <div
           role="tablist"
           aria-label={`${copy.title} views`}
@@ -540,7 +546,7 @@ const Register = ({
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-6 py-4">
+      <div className={cn("flex items-center gap-2 px-6", bare ? "py-3" : "py-4")}>
         <Input
           aria-label={`Search ${copy.title.toLowerCase()}`}
           placeholder="Search…"
@@ -681,8 +687,8 @@ const Register = ({
                 page-level table gets them (decided 7 Oct). This register had
                 been left with row rules only. Nothing here is pinned, so no
                 bookend edge can double a rule. */}
-            <Table className="border-separate border-spacing-0 [&_td]:border-b [&_td]:border-r [&_td]:border-neutral-gray [&_td:last-child]:border-r-0 [&_th]:border-b [&_th]:border-r [&_th]:border-neutral-gray [&_th:last-child]:border-r-0">
-              <TableHeader className="sticky top-0 z-10 bg-accent">
+            <Table className={bare ? `${TABLE_CLASS.replace("table-fixed", "w-max min-w-full")} [&_td]:whitespace-nowrap` : "border-separate border-spacing-0 [&_td]:border-b [&_td]:border-r [&_td]:border-neutral-gray [&_td:last-child]:border-r-0 [&_th]:border-b [&_th]:border-r [&_th]:border-neutral-gray [&_th:last-child]:border-r-0"}>
+              <TableHeader className={bare ? HEADER_CLASS : "sticky top-0 z-10 bg-accent"}>
                 <TableRow>
                   <TableHead className="w-12 px-4 py-0 align-middle">
                     <Checkbox
@@ -699,14 +705,16 @@ const Register = ({
                     <TableHead
                       key={column.key}
                       className={cn(
-                        "h-11 whitespace-nowrap px-4 text-xs font-medium text-secondary-foreground",
+                        bare
+                          ? cn("h-10 min-w-[150px] whitespace-nowrap px-3", T.head)
+                          : "h-11 whitespace-nowrap px-4 text-xs font-medium text-secondary-foreground",
                         column.className
                       )}
                     >
                       {column.label}
                     </TableHead>
                   ))}
-                  <TableHead className="w-20 px-4 text-xs font-medium text-secondary-foreground">
+                  <TableHead className={cn("w-20", bare ? cn("h-10 px-3", T.head) : "px-4 text-xs font-medium text-secondary-foreground")}>
                     Actions
                   </TableHead>
                 </TableRow>
@@ -742,7 +750,8 @@ const Register = ({
                       <TableCell
                         key={column.key}
                         className={cn(
-                          "h-[52px] max-w-[240px] px-4 text-sm",
+                          "h-[52px] max-w-[240px]",
+                          bare ? cn("min-w-[150px] px-3", T.cell) : "px-4 text-sm",
                           column.className
                         )}
                       >
@@ -797,6 +806,15 @@ const Register = ({
             )}
           </div>
 
+          {bare ? (
+            <Pager
+              page={page}
+              pageSize={pageSize}
+              total={rows.length}
+              onPageChange={setPage}
+              onPageSizeChange={onPageSizeChange}
+            />
+          ) : (
           <div className="flex flex-wrap items-center gap-3 border-t border-neutral-gray px-6 py-3">
             <span className={cn(T.cell, "text-foreground")}>
               Rows per page:
@@ -841,6 +859,7 @@ const Register = ({
               Next
             </Button>
           </div>
+          )}
         </>
       )}
     </div>

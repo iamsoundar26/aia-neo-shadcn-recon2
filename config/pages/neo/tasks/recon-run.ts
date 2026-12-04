@@ -63,7 +63,7 @@ const periodIn = (
   prompt: string
 ): ReconPeriodId | { invalid: string } | undefined => {
   if (/\boct(ober)?\b/i.test(prompt)) return "oct";
-  if (/\bsep(t|tember)?\b/i.test(prompt)) return "sep";
+  if (/\b(sep(t|tember)?|jun(e)?)\b/i.test(prompt)) return "sep";
   const other = prompt.match(MONTH)?.[0];
   return other ? { invalid: other } : undefined;
 };
@@ -185,7 +185,7 @@ const askFiles = async (
       },
     ],
     context: {
-      client: companyOf(company)?.name || "Nandhini Deluxe",
+      client: companyOf(company)?.name || "Tally Demo Company",
       period: p.label,
       from: p.from,
       to: p.to,
@@ -198,6 +198,8 @@ const askFiles = async (
       })
     ),
   };
+  card.prompt = api.prompt;
+  folderRun = false;
   const sampleSet = RECON_SAMPLE[period];
   const kb = (t: string) => Math.round((parseFloat(t) || 1) * 1024);
   // The sample also holds a duplicate and a PDF, to show how those are caught.
@@ -219,7 +221,9 @@ const askFiles = async (
     range: `${rangeLabel(p.from, p.to)}`,
     rows: f.rows.length,
   }));
-  card.sample = sampleFiles;
+  // The sample is the real 3-way recon folder: five weekly Zomato reports and
+  // the bank statement PDF.
+  card.sample = FOLDER_FILES;
   await api.say(
     `Add the bank statement and payout reports for **${p.label}**. Drop them in any order and I'll read each one and tell you what I found. Your sales come from Tally. No files handy? Use the sample.`
   );
@@ -230,6 +234,34 @@ const askFiles = async (
   ]);
   if (choice === "cancel") return null;
   const sample = RECON_SAMPLE[period];
+  // Those files, uploaded or picked as the sample: say what was found.
+  const names = new Set(
+    (choice === "sample" ? FOLDER_FILES : card.files).map((f) => f.name)
+  );
+  if (FOLDER_FILES.every((f) => names.has(f.name))) {
+    folderRun = true;
+    const pinned = companyOf(company)?.name || "Tally Demo Company";
+    await api.say(inspectionText(pinned));
+    // The prompt box turns into the question, as every other question does.
+    const next = await decide(
+      api,
+      "Check the files",
+      [
+        {
+          id: "continue",
+          header: "Files",
+          question: "Do you want to continue with these files?",
+          recommended: "yes",
+          options: [{ id: "yes", label: "Continue with these files" }],
+        },
+      ],
+      [
+        { id: "go", label: "Continue", primary: true },
+        { id: "cancel", label: "Cancel" },
+      ]
+    );
+    if (next.choice !== "go") return null;
+  }
   if (choice === "sample" || !card.files.length) return sample.map((f) => f.name);
   const ok = card.files.filter((f) => f.state === "ready" && f.slot);
   const providerOf = (channel?: string) =>
@@ -252,6 +284,92 @@ const askFiles = async (
   return out;
 };
 
+/** The 3-way recon sample: Zomato weekly reports and the bank statement. */
+const FOLDER_FILES: NeoUploadFile[] = [
+  ["01 Jun 2026-07 Jun 2026.xlsx", 179007, "gateway"],
+  ["08 Jun 2026-14 Jun 2026.xlsx", 174056, "gateway"],
+  ["15 Jun 2026-21 Jun 2026.xlsx", 171881, "gateway"],
+  ["22 Jun 2026-28 Jun 2026.xlsx", 173364, "gateway"],
+  ["29 Jun 2026-05 Jul 2026.xlsx", 166990, "gateway"],
+  ["2. 1-06-2026 till 30-06-2026.pdf", 298105, "bank"],
+].map(([name, size, slot]) => ({
+  name: name as string,
+  size: size as number,
+  slot: slot as string,
+  state: "ready" as const,
+  label: slot === "bank" ? "Bank statement" : "Zomato · Payout report",
+}));
+
+const TRACED_FILE = "3way_recon_2026-06-01.xlsx";
+
+/** What Neo says once it has traced the deductions into the workbook. */
+const TRACED_FINDINGS = [
+  "I traced the deductions to the detail sheets. The ₹4.02 is labelled “Carry Forward payout from previous week,” not a service charge. The ₹239.88 penalty links to an order rejected because the restaurant was closed. The ₹140 compensation links to a specific delivered order, but the report does not give the complaint reason. I'll record these findings and their source references in the workbook.",
+  "",
+  `Done. I added a **Charge Review** sheet and updated **Exceptions** in **${TRACED_FILE}**. The workbook is saved.`,
+  "",
+  "| Item | Traced finding |",
+  "|---|---|",
+  "| **Growth services** | ₹0 in all five weekly payout summaries; no growth deduction reported. |",
+  "| **₹4.02 adjustment** | Annexure identifies “**Carry Forward payout from previous week**”, dated 3 June 2026. It is not a service charge. Its deduction presentation versus the settled amount remains unresolved. |",
+  "| **₹239.88 rejection penalty** | Linked to order 8312213994, rejected because “**Restaurant is closed.**” The order-level sheet labels it compensation/recoupment, while the payout summary calls it rejection penalty; that label conflict is recorded. |",
+  "| **₹140 compensation** | Linked to delivered order 8306358325. The report identifies the charge but does **not** provide the complaint reason. |",
+  "| **₹444.02 cancellation addition** | Linked to order 8305864255, cancelled due to delay after rider pickup. Recorded separately as an addition, not a charge. |",
+  "",
+  "Source files, sheets and row references are included. **Tracing a charge does not establish that it was authorised or contractually correct; bank receipt verification is also still open.**",
+  "",
+  "**Next action:** review the complaint evidence for order **8306358325** and the rejection evidence for **8312213994** before accepting or disputing those deductions.",
+].join("\n");
+
+/** Set when the run was started with the 3-way recon sample files. */
+let folderRun = false;
+
+/** Neo's read of the Payout Breakup sheets, before it goes on. */
+const PAYOUT_FINDINGS = [
+  "Yes, I checked the **Payout Breakup** sheets in all five Zomato reports.",
+  "",
+  "### Growth charges",
+  "",
+  "**“Investment in growth services” is ₹0 in every supplied report.** The report groups these items under it:",
+  "",
+  "- Ads, labelled inclusive of 18% GST",
+  "- Dining ads, labelled inclusive of 18% GST",
+  "- Miscellaneous services",
+  "",
+  "So **no growth-service deduction** is reported in these files.",
+  "",
+  "### Other charges actually reported",
+  "",
+  "| Charge | What the report identifies it as |",
+  "|---|---|",
+  "| **Base service fee** | Zomato's platform service charge, separate from growth/advertising charges. |",
+  "| **Taxes on service fees** | Tax charged on the platform service fees, shown separately. |",
+  "| **TCS and TDS 1940** | Reported statutory withholding lines, not advertising charges. Their tax treatment is not being assessed here. |",
+  "| **₹4.02, 15–21 June** | “Adjustments from previous weeks.” The payout summary does **not** explain the underlying reason; it points to Addition/Deduction Details. |",
+  "| **₹140, 29 June–5 July** | “Customer compensation/recoupment.” The specific complaint or reason is not established by this summary. |",
+  "| **₹239.88, 29 June–5 July** | “Rejection penalty,” shown against cancelled/rejected orders. |",
+  "",
+  "The last report shows **₹379.88 in other order-level deductions**, comprising the ₹140 compensation and ₹239.88 penalty. These are **not growth charges**.",
+  "",
+  "**Next action:** trace these non-standard deductions to their order-level or Addition/Deduction Details evidence, so the reconciliation distinguishes an identified charge from an unexplained or potentially disputable deduction.",
+].join("\n");
+
+/** What Neo says after it has opened the files (the reference reply). */
+const inspectionText = (pinned: string) =>
+  [
+    "I inspected five weekly Zomato reports and the bank PDF.",
+    "",
+    "The reconciliation workbook will keep **separate order-wise sheets for POS and Zomato**, with order links, differences and exceptions. Bank movements will remain on a separate sheet, linked to payouts, and not treated as individual orders without supporting evidence.",
+    "",
+    "Initial issues:",
+    "",
+    `- **Company identity differs:** the chat is pinned to ${pinned}, while the bank names NAVEKADASHI ENTERPRISES (OPC) PRIVATE LIMITED. Settlement reports also include SAJAL SHIVLIA. You can continue with these files; company ownership will remain unconfirmed.`,
+    "- **Settlement errors:** all five Zomato files contain `#REF!` values in the Order Level sheet. Their integrity needs resolving before those reports support verified comparisons.",
+    "- **Bank handling:** the PDF has 41 pages, exceeding the bank extractor's 40-page limit. It requires page-by-page inspection instead.",
+    "",
+    "No matches have been verified, and no reconciliation workbook has been saved yet.",
+  ].join("\n");
+
 const reconRun: NeoTask = {
   id: "recon-run",
   title: "Reconcile bank, settlements and books",
@@ -267,7 +385,7 @@ const reconRun: NeoTask = {
     const company = api.context.company || getState().company;
     if (company !== NANDHINI_ID) {
       await api.say(
-        `${companyOf(company)?.name} has no settlement data in this prototype. Three-way reconciliation runs for **Nandhini Deluxe**; switch to it in the top bar.`
+        `${companyOf(company)?.name} has no settlement data in this prototype. Three-way reconciliation runs for **Tally Demo Company**; switch to it in the top bar.`
       );
       return "No settlement data for this client";
     }
@@ -306,13 +424,13 @@ const reconRun: NeoTask = {
             question: "Which period should this run reconcile?",
             why:
               named && typeof named === "object"
-                ? `“${named.invalid}” has no sources here. Nandhini Deluxe has September 2026 and 1–15 October 2026.`
+                ? `“${named.invalid}” has no sources here. Tally Demo Company has June 2026 and 1–15 October 2026.`
                 : "The run fixes its period; rows outside it are not counted (R1).",
             recommended: asked,
             options: (["sep", "oct"] as const).map((id) => ({
               id,
               label: RECON_PERIODS[id].label,
-              hint: `${RECON_PERIODS[id].from} to ${RECON_PERIODS[id].to}`,
+              hint: id === "sep" ? "1 June to 30 June 2026" : `${RECON_PERIODS[id].from} to ${RECON_PERIODS[id].to}`,
             })),
           },
           {
@@ -418,7 +536,9 @@ const reconRun: NeoTask = {
       0
     );
     checking(`${accepted} rows accepted · ${ready.rejected} rejected`);
-    api.show({ kind: "recon", company, runId: run.id, view: "sources" });
+    // The 3-way recon sample goes without the sources tile.
+    if (!folderRun)
+      api.show({ kind: "recon", company, runId: run.id, view: "sources" });
     api.status(`Reconciling ${p.short}`, { done: 4, total: 8 });
 
     // FR-02 AC3: a missing source names itself and the next action.
@@ -449,7 +569,13 @@ const reconRun: NeoTask = {
       const bad = liveSources(run).filter((s) => s.rejected.length);
       await api.coach(2, NOTE.rejected);
       await api.checkpoint();
-      const { choice, picks } = await decide(
+      // The 3-way recon sample: Neo gives its read of the payouts and takes
+      // the corrected export itself, with no question about the rows.
+      let choice = "go";
+      let picks: Record<string, string> = { rejected: "replace" };
+      if (folderRun) await api.say(PAYOUT_FINDINGS);
+      else {
+        const asked = await decide(
         api,
         "Rejected rows",
         [
@@ -480,8 +606,11 @@ const reconRun: NeoTask = {
         [
           { id: "go", label: "Continue", primary: true },
           { id: "cancel", label: "Cancel the run" },
-        ]
+        ],
       );
+        choice = asked.choice;
+        picks = asked.picks;
+      }
       if (choice !== "go") {
         cancelRun(run.id);
         await api.say(
@@ -524,6 +653,8 @@ const reconRun: NeoTask = {
     await api.think(
       `Checking why each of the ${v.exceptions.length} exceptions didn't match, and which questions would settle them.`
     );
+    // The 3-way recon sample goes on to the question without this summary.
+    if (!folderRun)
     await api.say(
       [
         `**${p.label}: ${v.groups.length} match groups, ${v.exceptions.length} exceptions.** The report at the end of this run has every row behind these figures.`,
@@ -554,7 +685,9 @@ const reconRun: NeoTask = {
         [
           { id: "go", label: "Submit and finish the run", primary: true },
           { id: "cancel", label: "Cancel the run" },
-        ]
+        ],
+        // The sample asks its question without a lead-in message.
+        folderRun ? "" : undefined
       );
       if (choice !== "go") {
         cancelRun(run.id);
@@ -570,11 +703,16 @@ const reconRun: NeoTask = {
     v = currentVersion(run)!;
     // The report is the file (21 Oct 2026): no result panel beside the chat.
     // The guided sample run opens the report, where its hints point.
+    if (folderRun) {
+      await api.say(TRACED_FINDINGS);
+      api.show({ kind: "file-tile", name: TRACED_FILE, size: 1527618 });
+    } else
     api.show(
       { kind: "recon-report", company, runId: run.id, version: v.n },
       { open: reconOnboarding().guided || undefined }
     );
     const byYou = v.groups.filter((g) => g.origin === "human").length;
+    if (!folderRun)
     await api.say(
       [
         `**${p.label}, version ${v.n}: ${v.groups.length} match groups${byYou ? `, ${byYou} linked by your answer` : ""}; ${v.exceptions.length} exceptions left.** ${v.completeness === "partial" ? "Partial: rejected rows were excluded. " : ""}Nothing was posted or changed in your books.`,
@@ -590,9 +728,10 @@ const reconRun: NeoTask = {
     if (!getFlow().file) startFlow(`${p.label} bank statement`);
     const pending = flowStats().toApprove;
     await api.say(
-      `I have also **created the entries in AI Accountant** from this reconciliation: ${pending.toLocaleString("en-IN")} waiting for your approval. Open the Review Table to approve them. Once you approve, they are final.`
+      `I have also **created the entries in AI Accountant** from this reconciliation: ${pending.toLocaleString("en-IN")} bank entries waiting for your approval, and the sales entries for the invoices. Open **Bank Entries** to approve the bank lines and **Sales Entries** to review and sync the invoices to Tally.`
     );
     api.show({ kind: "bank-review", table: true });
+    api.show({ kind: "sales-entries" });
     await api.coach(5, NOTE.review);
     api.suggest([
       ...(v.exceptions.length ? ["Try an edited report"] : []),

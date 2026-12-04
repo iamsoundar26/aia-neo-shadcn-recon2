@@ -36,10 +36,10 @@ export const NEO_TASKS: NeoTask[] = [
  */
 export const NEO_EXAMPLES = [
   "Set up reconciliation",
-  "Reconcile September",
+  "Reconcile June",
   "Defer E1, payout file due 3 Oct",
-  "Submit September for review",
-  "Export September",
+  "Submit June for review",
+  "Export June",
 ];
 
 const words = (s: string) =>

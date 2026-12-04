@@ -96,7 +96,7 @@ export const SEED_COMPANIES: Company[] = [
     // through Zomato, Swiggy and Ownly: the three-way reconciliation client
     // (20 Oct 2026). Its September lives in config/pages/neo/mock-recon.ts.
     id: "nandhini",
-    name: "Nandhini Deluxe",
+    name: "Tally Demo Company",
     slug: "nandhini-deluxe",
     branches: ["JP Nagar", "Koramangala"],
     gstin: "29AADCN5532H1ZD",
