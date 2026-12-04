@@ -198,6 +198,8 @@ import {
 } from "./store";
 import { useTallySync } from "@/hooks/pages/inbox/use-tally-sync";
 import { publishVoucherSync } from "@/hooks/pages/neo/use-voucher-sync-status";
+import { useCreatedEntries } from "@/hooks/pages/neo/use-recon-entries";
+import { RECON_ENTRIES } from "@/config/pages/neo/recon-entries";
 import SyncConfirmModal from "./sync/sync-confirm-modal";
 import SyncProgressModal from "./sync/sync-progress-modal";
 import { RunRowList } from "./progress-run";
@@ -1553,7 +1555,27 @@ export default function Workspace() {
    * posted vouchers — that view is the Figma's "Accounts Payable - All Bills"
    * screen, and its Current Module is not a guess.
    */
-  const sync = useTallySync({ items: books, route: moduleRoute ?? null });
+  // In Neo the Sync button carries the reconciliation's entries: each created
+  // sales entry is one invoice to send, so the dialog counts what Neo made.
+  const createdEntries = useCreatedEntries();
+  const neoSyncItems = useMemo(() => {
+    const tpl = books.find((x) => x.route === "AR") ?? books[0];
+    if (!tpl) return [];
+    return RECON_ENTRIES.filter((e) => createdEntries.has(e.item)).map(
+      (e): Item => ({
+        ...tpl,
+        id: `entry:${e.item}`,
+        route: "AR",
+        status: "Approved",
+        amount: e.amount,
+        form: { ...tpl.form, voucherNo: e.item, party: e.item },
+      })
+    );
+  }, [books, createdEntries]);
+  const sync = useTallySync({
+    items: neoModule ? neoSyncItems : books,
+    route: moduleRoute ?? null,
+  });
   // Neo's Sales Entries shows what this Sync did.
   useEffect(() => {
     publishVoucherSync({

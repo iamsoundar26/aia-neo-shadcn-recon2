@@ -284,8 +284,8 @@ const TxnTable = ({
         return text(r.c[9] || r.c[0]);
       case "narration":
         return (
-          <Tooltip message={r.c[26] || r.c[1]} side="bottom" align="start">
-            <span className="block truncate">{r.c[26] || r.c[1]}</span>
+          <Tooltip message={r.c[1] || r.c[26]} side="bottom" align="start">
+            <span className="block truncate">{r.c[1] || r.c[26]}</span>
           </Tooltip>
         );
       case "amount":

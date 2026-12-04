@@ -23,6 +23,7 @@ import {
   createEntries,
   useCreatedEntries,
 } from "@/hooks/pages/neo/use-recon-entries";
+import { useVoucherSyncStatus } from "@/hooks/pages/neo/use-voucher-sync-status";
 import { cn } from "@/lib/utils";
 
 const inr = (n: number) =>
@@ -38,6 +39,7 @@ const inr = (n: number) =>
  */
 const SalesEntries = () => {
   const created = useCreatedEntries();
+  const synced = useVoucherSyncStatus().synced;
   const [tab, setTab] = useState<"all" | "review">("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -159,10 +161,15 @@ const SalesEntries = () => {
                         <Hourglass className="size-4 text-status-warning" aria-hidden />
                       )}
                       {done ? "Created" : "Needs Review"}
+                      {done && synced.has(`entry:${r.item}`) && (
+                        <span className="text-pi-body">· Synced to Tally</span>
+                      )}
                     </span>
                   </TableCell>
-                  <TableCell className={cn("min-w-[300px] max-w-[360px] px-3 py-2", T.cell)}>
-                    {r.note}
+                  <TableCell className={cn("h-[52px] min-w-[340px] max-w-[420px] px-3 py-0", T.cell)}>
+                    <span title={r.note} className="line-clamp-2 text-[12px] leading-4">
+                      {r.note}
+                    </span>
                   </TableCell>
                   <TableCell className="sticky right-0 z-[1] h-[52px] border-l border-neutral-gray bg-background px-3 py-0 text-center align-middle">
                     {done ? (
