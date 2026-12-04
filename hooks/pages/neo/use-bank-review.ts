@@ -60,12 +60,10 @@ const listeners = new Set<() => void>();
 const load = () => {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
+  // A refresh starts the reconciliation over: every bank entry is back in
+  // Needs Review. Approvals last for the visit, not across loads.
   try {
-    const raw = window.localStorage.getItem(KEY);
-    if (raw) {
-      const s = JSON.parse(raw) as Partial<State>;
-      state = { sheet: { ...blank(), ...s.sheet }, flow: { ...blank(), ...s.flow } };
-    }
+    window.localStorage.removeItem(KEY);
   } catch {
     /* storage blocked: it holds for this visit */
   }

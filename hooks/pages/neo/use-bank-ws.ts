@@ -63,12 +63,9 @@ const listeners = new Set<() => void>();
 const load = () => {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
+  // A refresh starts over; the run and its approvals last for the visit.
   try {
-    const raw = window.localStorage.getItem(KEY);
-    if (raw) {
-      const s = JSON.parse(raw) as Pick<State, "run" | "ov">;
-      state = { ...state, run: s.run, ov: s.ov || {} };
-    }
+    window.localStorage.removeItem(KEY);
   } catch {
     /* storage blocked: the run holds for this visit */
   }

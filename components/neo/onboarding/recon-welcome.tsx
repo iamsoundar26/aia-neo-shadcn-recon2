@@ -67,10 +67,7 @@ const ReconWelcome = () => {
     void chat(pending);
   }, [pending, company]);
 
-  // Every load of the prototype is a first visit.
-  useEffect(() => {
-    if (!seen) openReconWelcome();
-  }, [seen]);
+  // The welcome no longer opens on load; the Guide and Skills can still open it.
   useEffect(() => {
     if (!open) return;
     setPaused(false);
