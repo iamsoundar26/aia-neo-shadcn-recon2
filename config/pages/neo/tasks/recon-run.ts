@@ -31,6 +31,7 @@ import type {
   RunVersion,
 } from "@/types/pages/neo/recon";
 import { decide } from "./shared";
+import { getFlow, startFlow, flowStats } from "@/hooks/pages/neo/use-bank-review";
 import { fileOf } from "@/utils/pages/neo/attachment-files";
 import { rangeLabel } from "@/utils/pages/neo/detect-file";
 import { reconOnboarding } from "@/hooks/pages/neo/use-recon-onboarding";
@@ -583,6 +584,15 @@ const reconRun: NeoTask = {
           : "Submit the run for review.",
       ].join("\n")
     );
+    // After the report: the entries are created in AI Accountant. Neo says
+    // so and hands over the Banking module's reconciliation to approve,
+    // opened in the preview panel beside the chat.
+    if (!getFlow().file) startFlow(`${p.label} bank statement`);
+    const pending = flowStats().toApprove;
+    await api.say(
+      `I have also **created the entries in AI Accountant** from this reconciliation: ${pending.toLocaleString("en-IN")} waiting for your approval. Open the Review Table to approve them. Once you approve, they are final.`
+    );
+    api.show({ kind: "bank-review", table: true });
     await api.coach(5, NOTE.review);
     api.suggest([
       ...(v.exceptions.length ? ["Try an edited report"] : []),

@@ -76,8 +76,8 @@ const Directory = ({
     () => MOCK_AGENTS.filter((a) => filter === "All" || a.category === filter),
     [filter]
   );
-  const featured = shown.filter((a) => a.status === "live");
-  const upNext = shown.filter((a) => a.status !== "live");
+  const featured = shown.filter((a) => a.id === RECON_AGENT_ID);
+  const upNext = shown.filter((a) => a.id !== RECON_AGENT_ID);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

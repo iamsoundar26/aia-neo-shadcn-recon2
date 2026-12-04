@@ -148,6 +148,24 @@ html[data-neo-open] [data-sonner-toaster][data-y-position="bottom"] {
 .neo-prose blockquote {
   margin: 0 0 0.85em;
 }
+.neo-prose pre {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--pi-line);
+  border-radius: var(--radius-sm, 6px);
+  padding: 0.75rem 0.875rem;
+}
+.neo-prose pre code {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  display: block;
+  background: none;
+  padding: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: pre;
+}
 .neo-prose strong {
   font-weight: 600;
   color: var(--pi-ink);

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { NeoAgents as SeamIcon } from "@/components/icons";
 import type { AgentProfile } from "@/types/pages/neo/agents";
-import { RECON_AGENT_ID } from "@/config/pages/neo/mock-agents";
+import { RECON_AGENT_ID, runPromptFor } from "@/config/pages/neo/mock-agents";
 import { useStartChat } from "@/hooks/pages/neo/use-start-chat";
 import { JOBS } from "@/config/pages/neo/skills";
 import { agentPageHref } from "./bar";
@@ -87,7 +87,7 @@ const AgentPanel = ({ agent, company, onClose }: Props) => {
             type="button"
             disabled={!!unavailable}
             title={unavailable}
-            onClick={() => void chat("Reconcile September")}
+            onClick={() => void chat(runPromptFor(agent.id))}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-[14px] font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border disabled:opacity-50"
           >
             <Play className="h-4 w-4" />
@@ -98,7 +98,7 @@ const AgentPanel = ({ agent, company, onClose }: Props) => {
             {agent.eta || "Coming soon"}
           </p>
         )}
-        {live && (
+        {live && agent.id === RECON_AGENT_ID && (
           <Link
             href={agentPageHref(agent.id)}
             className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-md text-body-3 font-medium text-pi-body hover:bg-pi-fill hover:text-pi-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"

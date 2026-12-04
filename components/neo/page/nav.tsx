@@ -14,6 +14,7 @@ import {
   Star,
   Trash2,
   X,
+  ShieldCheck,
 } from "@/components/icons";
 import {
   DropdownMenu,
@@ -47,6 +48,7 @@ const ICON_BTN =
 const ITEMS: { id: NeoPageId; label: string; icon: typeof NeoStar }[] = [
   { id: "chat", label: "Chat", icon: NeoChatIcon },
   { id: "agents", label: "Agents", icon: NeoAgents },
+  { id: "policy", label: "Accounting policy", icon: ShieldCheck },
 ];
 
 const ROW =

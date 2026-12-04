@@ -1,6 +1,9 @@
 import type { NeoAttachment, NeoContext, NeoTask } from "@/types/pages/neo";
 import reconSetup from "./recon-setup";
 import reconRun from "./recon-run";
+import bankRecon from "./bank-recon";
+import bankRecon2 from "./bank-recon-2";
+import voucherUpload from "./voucher-upload";
 import reconReview from "./recon-review";
 import reconExport from "./recon-export";
 import reconEdit from "./recon-edit";
@@ -17,6 +20,9 @@ import reconEdit from "./recon-edit";
  * deleted.
  */
 export const NEO_TASKS: NeoTask[] = [
+  voucherUpload,
+  bankRecon2,
+  bankRecon,
   reconSetup,
   reconEdit,
   reconExport,

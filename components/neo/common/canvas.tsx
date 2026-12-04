@@ -5,7 +5,12 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Minimize } from "lucide-react";
+import { FileText, Landmark, Minimize } from "lucide-react";
+import Preview from "@/components/inbox/v2/preview";
+import { useStore } from "@/components/inbox/v2/store";
+import { closeDocPreview, useDocPreview } from "@/hooks/pages/neo/use-doc-preview";
+import { useBankWs } from "@/hooks/pages/neo/use-bank-ws";
+import { useBankFlow } from "@/hooks/pages/neo/use-bank-review";
 import { ChevronLeft, ChevronRight, Maximize, X } from "@/components/icons";
 import { useNeo } from "@/hooks/pages/neo/use-neo";
 import { useRecon } from "@/hooks/pages/neo/use-recon";
@@ -18,7 +23,15 @@ import {
 import { cn } from "@/lib/utils";
 import type { NeoMessage } from "@/types/pages/neo";
 import { CardBody, docIcon, useSignoff } from "./message";
+import { isRefCard } from "./voucher-desk";
 import { useLiveMessage } from "./thread";
+import BankVoucherPanel from "./bank-voucher-panel";
+import {
+  closeBankPanel,
+  useBankPanel,
+  useBankRun,
+} from "@/hooks/pages/neo/use-bank-recon";
+import { money, shortDate } from "@/config/pages/neo/mock-bank-recon";
 
 type Props = {
   /**
@@ -140,6 +153,8 @@ const Canvas = ({ variant }: Props) => {
   useEffect(() => () => motion.current?.cancel(), []);
   // The header's title and count read the recon store: follow it.
   useRecon();
+  useBankWs();
+  useBankFlow();
   const live = useLiveMessage(neo);
   // One entry per document: a recon view shown again in the same chat is
   // the same document, updated, so ‹ › steps documents, not showings.
@@ -156,10 +171,38 @@ const Canvas = ({ variant }: Props) => {
     }
     return out;
   }, [neo.messages]);
+  // The bank reconciliation's voucher, opened from a line's card: it takes
+  // the panel over.
+  const bankLineId = useBankPanel();
+  const bankRun = useBankRun();
+  const bankLine = bankRun?.lines.find((x) => x.line.id === bankLineId);
+  const bankMode = variant === "page" && !!bankLine;
+  // The original file a person attached, opened from their own message.
+  const previewId = useDocPreview();
+  const { items: inboxItems } = useStore();
+  const previewItem = previewId ? inboxItems.find((x) => x.id === previewId && x.status !== "Deleted") : undefined;
+  const previewMode = !!previewId && !bankMode;
+  // Any document opened from the thread takes the panel back from the preview.
+  useEffect(() => {
+    if (neo.canvas) closeDocPreview();
+  }, [neo.canvas]);
   const index = docs.findIndex((d) => d.ids.includes(neo.canvas || ""));
   const doc = docs[index];
   // The live one, when this document is waiting for a sign-off.
   const m = doc && (doc.ids.includes(live?.id || "") ? live! : doc.latest);
+
+  useEffect(() => {
+    if (!bankMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const t = e.target as HTMLElement;
+      if (t.closest("[role=dialog], [role=menu], [role=listbox]")) return;
+      e.preventDefault();
+      closeBankPanel();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [bankMode]);
 
   useEffect(() => {
     if (!m) return;
@@ -177,20 +220,33 @@ const Canvas = ({ variant }: Props) => {
   }, [m, neo, expanded]);
 
   useEffect(() => {
-    if (!m?.card) {
+    if (!m?.card || bankMode || previewMode) {
       motion.current?.cancel();
       restoring.current = false;
       setExpanded(false);
     }
-  }, [!!m?.card]);
+  }, [!!m?.card, bankMode, previewMode]);
 
-  if (!m?.card) return null;
-  const { title, meta } = canvasTitle(m.card);
-  const waiting = live?.id === m.id;
+  if (!m?.card && !bankMode && !previewMode) return null;
+  const card = m?.card;
+  const { title, meta } = previewMode
+    ? { title: previewItem?.file.name ?? "File", meta: "Original file" }
+    : bankMode
+    ? {
+        title: "Voucher",
+        meta: `${shortDate(bankLine!.line.date)} · ${bankLine!.line.text} · ${money(bankLine!.line.amount)}`,
+      }
+    : canvasTitle(card!);
+  const waiting = !bankMode && !previewMode && live?.id === m?.id;
   const panel = variant === "panel";
-  const page = docShape(m.card) !== "record";
-  const Icon = docIcon(m.card);
-  const sheet = m.card.kind === "recon-report";
+  const page = bankMode || previewMode ? true : docShape(card!) !== "record";
+  const Icon = previewMode ? FileText : bankMode ? Landmark : docIcon(card!);
+  const sheet =
+    !bankMode &&
+    (card?.kind === "recon-report" ||
+      card?.kind === "bank-ws" ||
+      card?.kind === "bank-review" ||
+      card?.kind === "voucher-desk");
 
   const paneStyle = panel
     ? {
@@ -286,11 +342,12 @@ const Canvas = ({ variant }: Props) => {
                 </span>
               ) : null}
               {meta}
-              {doc.ids.length > 1
+              {!bankMode && !previewMode && doc && doc.ids.length > 1
                 ? ` · updated ${doc.ids.length === 2 ? "once" : `${doc.ids.length - 1} times`} in this chat`
                 : ""}
             </p>
           </div>
+          {!bankMode && !previewMode && (
           <button
             type="button"
             aria-label={expanded ? "Exit full screen" : "Expand panel"}
@@ -311,7 +368,8 @@ const Canvas = ({ variant }: Props) => {
               <Maximize className="h-4 w-4" />
             )}
           </button>
-          {docs.length > 1 && (
+          )}
+          {!bankMode && !previewMode && docs.length > 1 && !isRefCard(card) && (
             <div className="flex items-center text-[12px] tabular-nums text-pi-body">
               <button
                 type="button"
@@ -334,19 +392,49 @@ const Canvas = ({ variant }: Props) => {
               </button>
             </div>
           )}
-          {waiting && (
+          {waiting && m && (
             <SignoffButtons m={m} onAnswer={(v) => neo.answer(m.id, v)} />
           )}
           <button
             type="button"
-            aria-label="Close document"
+            aria-label={
+              previewMode
+                ? "Close file"
+                : bankMode
+                ? "Close voucher"
+                : "Close document"
+            }
             title="Close (Esc)"
-            onClick={() => neo.setCanvas(null)}
+            onClick={() =>
+              previewMode
+                ? closeDocPreview()
+                : bankMode
+                ? closeBankPanel()
+                : neo.setCanvas(null)
+            }
             className="grid h-8 w-8 flex-none place-items-center rounded-md text-pi-body hover:bg-pi-fill hover:text-pi-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
+        {previewMode ? (
+          <div className="neo-canvas flex min-h-0 flex-1 flex-col bg-background" data-testid="source-panel">
+            {previewItem ? (
+              <Preview item={previewItem} />
+            ) : (
+              <div className="flex flex-1 items-center justify-center p-8 text-body-3 text-pi-body">
+                This file is no longer available.
+              </div>
+            )}
+          </div>
+        ) : bankMode ? (
+          <div
+            className="neo-canvas flex min-h-0 flex-1 flex-col bg-background"
+            data-testid="bank-voucher-panel"
+          >
+            <BankVoucherPanel lineId={bankLineId!} onClose={closeBankPanel} />
+          </div>
+        ) : (
         <div
           className={cn(
             "neo-canvas min-h-0 flex-1 overscroll-contain",
@@ -368,11 +456,11 @@ const Canvas = ({ variant }: Props) => {
             }
           >
             <CardBody
-              message={m}
+              message={m!}
               live={waiting}
-              running={!!m.runId && m.runId === neo.busy}
+              running={!!m!.runId && m!.runId === neo.busy}
               paused={neo.paused}
-              onEditCard={(card) => neo.editCard(m.id, card)}
+              onEditCard={(card) => neo.editCard(m!.id, card)}
               onRef={neo.goTo}
               onPause={neo.pause}
               onResume={neo.resume}
@@ -381,6 +469,7 @@ const Canvas = ({ variant }: Props) => {
             />
           </div>
         </div>
+        )}
       </section>
     </>
   );
